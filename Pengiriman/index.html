@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Pengiriman</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<style>
+:root{--bg:#e9e6df;--ink:#1b1b1b;--muted:#6b6860;--line:#cfcac0;--accent:#1f5fbf;--panel:#f7f5f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.app{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
+aside h1{font-size:18px;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button,.fbtn{font:inherit;font-size:13px;padding:7px 11px;border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:4px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:#a3271c;border-color:#a3271c}
+button:focus-visible,.ed:focus-visible,.item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.opt label{display:flex;flex-direction:column;gap:3px}
+.opt select,.opt input{font:inherit;padding:6px;border:1px solid var(--ink);border-radius:4px;background:#fff}
+#list{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1}
+.item{background:#fff;border:1px solid var(--line);border-radius:4px;padding:8px 10px;cursor:pointer;text-align:left}
+.item.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.item b{display:block;font-size:14px}
+.item span{font-size:12px;color:var(--muted)}
+.empty{font-size:13px;color:var(--muted)}
+main{padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.bar{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap;justify-content:center}
+.sw{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.cap{display:flex;gap:10px;align-items:center;font-size:13px}
+.cut{width:150mm;text-align:center;font-size:12px;color:var(--muted);border-top:2px dashed #888;height:0;line-height:0;margin:2px 0}
+.cut span{background:var(--bg);padding:0 8px;line-height:0}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:150mm;height:60mm;background:#fff;border:3px solid #000;border-radius:3mm;overflow:hidden;box-shadow:0 2px 10px #0003;display:flex;color:#000;font-family:Arial,Helvetica,sans-serif}
+.side{width:13mm;flex:none;background:#000;color:#fff;display:flex;align-items:center;justify-content:center}
+.side span{writing-mode:vertical-rl;transform:rotate(180deg);font:900 15pt "Arial Black",Arial,sans-serif;letter-spacing:2px}
+.body{flex:1;margin:1.5mm;border:1px solid #000;border-radius:1.5mm;padding:2.5mm 4mm;display:flex;flex-direction:column;justify-content:center;gap:1.5mm;min-width:0}
+.row{display:flex;gap:3mm;align-items:baseline}
+.row small{width:19mm;flex:none;font-size:9pt;font-weight:700;color:#000}
+.ed{flex:1;min-height:1.3em;white-space:pre-wrap;word-break:break-word;border-radius:2px;padding:0 1mm;margin:0 -1mm}
+.ed:hover{background:#fff7c2}
+.ed:focus{background:#fff3a0}
+.ed:empty::before{content:attr(data-ph);color:#999}
+.sd .ed{font-size:11pt;font-weight:600}
+.sd .nama{font-weight:900;font-size:12pt}
+.rc .nama{font:900 18pt/1.1 "Arial Black",Arial,sans-serif;text-transform:uppercase}
+.rc .alamat{font-size:12.5pt;font-weight:600;line-height:1.25}
+.rc .hp{font-size:16pt;font-weight:900;letter-spacing:1px}
+.rc .row:not(:first-child){border-top:1px dashed #000;padding-top:1.5mm}
+.warn{background:#fde8e5;color:#a3271c;padding:8px 12px;border-radius:4px;font-size:13px;max-width:100mm}
+main{overflow-x:auto}
+@media (max-width:760px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}#list{max-height:200px}}
+#pa{display:none}
+@media print{
+  body{background:#fff}
+  .app{display:none!important}
+  #pa{display:block!important}
+  #pa .sheet{box-shadow:none;border-radius:0;margin:0 0 3mm 0;break-inside:avoid}
+  body.roll #pa .sheet{margin:0;break-after:page}
+  body.roll #pa .sheet:last-child{break-after:auto}
+  .ed:empty::before{content:""}
+}
+</style>
+<style id="pg"></style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Label pengiriman</h1>
+    <div class="btns">
+      <button class="primary" id="bNew">Label baru</button>
+      <button id="bPrint">Cetak kedua sheet</button>
+      <button class="danger" id="bDel">Hapus</button>
+    </div>
+    <div class="opt">
+      <label>Kertas<select id="pgMode">
+        <option value="a4">A4 hemat (mulai dari pojok kiri atas)</option>
+        <option value="f4">F4 / Folio hemat</option>
+        <option value="roll">Stiker / roll 15×6 cm</option>
+      </select></label>
+      <label>Salinan per sheet<input type="number" id="copies" min="1" max="40" value="1"></label>
+    </div>
+    <div id="list"><div class="empty">Memuat database…</div></div>
+    <div class="btns">
+      <button id="bExp">Ekspor .sqlite</button>
+      <label class="fbtn">Impor .sqlite<input type="file" id="fImp" accept=".sqlite,.db" hidden></label>
+    </div>
+  </aside>
+  <main>
+    <div class="bar"><span>Klik teks pada label untuk mengedit langsung.</span><b id="status"></b></div>
+    <div id="err"></div>
+    <div class="sw" id="swS">
+      <div class="cap"><b>Sheet pengirim</b><button data-print="s">Cetak sheet ini</button></div>
+      <div class="sheet sd" id="shS">
+        <div class="side"><span>PENGIRIM</span></div>
+        <div class="body">
+          <div class="row"><small>Nama</small><div class="ed nama" contenteditable="true" data-g="s" data-f="nama" data-ph="Nama pengirim"></div></div>
+          <div class="row"><small>⌂ Alamat</small><div class="ed" contenteditable="true" data-g="s" data-f="alamat" data-ph="Alamat pengirim"></div></div>
+          <div class="row"><small>☎ No. HP</small><div class="ed" contenteditable="true" data-g="s" data-f="hp" data-ph="No. HP pengirim"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="cut"><span>✂ gunting di sini</span></div>
+    <div class="sw" id="swR">
+      <div class="cap"><b>Sheet penerima</b><button data-print="r">Cetak sheet ini</button></div>
+      <div class="sheet rc" id="shR">
+        <div class="side"><span>PENERIMA</span></div>
+        <div class="body">
+          <div class="row"><small>Nama</small><div class="ed nama" contenteditable="true" data-g="r" data-f="nama_penerima" data-ph="Nama penerima"></div></div>
+          <div class="row"><small>⌂ Alamat</small><div class="ed alamat" contenteditable="true" data-g="r" data-f="alamat" data-ph="Alamat lengkap penerima"></div></div>
+          <div class="row"><small>☎ No. HP</small><div class="ed hp" contenteditable="true" data-g="r" data-f="hp" data-ph="08xxxxxxxxxx"></div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="pa"></div>
+
+<script>
+let SQL, db, cur = null, timer;
+const $ = s => document.querySelector(s);
+const eds = [...document.querySelectorAll('.ed')];
+
+/* ---- penyimpanan file database di IndexedDB ---- */
+function idb(mode, fn){
+  return new Promise((ok, no) => {
+    const o = indexedDB.open('labelpengiriman', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => {
+      const st = o.result.transaction('kv', mode).objectStore('kv');
+      const r = fn(st);
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    };
+  });
+}
+async function persist(){
+  try { await idb('readwrite', st => st.put(db.export(), 'db')); $('#status').textContent = 'Tersimpan ✓'; }
+  catch(e){ $('#status').textContent = 'Gagal menyimpan ke browser (gunakan Ekspor)'; }
+}
+
+/* ---- helper SQLite ---- */
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS pengirim(id INTEGER PRIMARY KEY CHECK(id=1), nama TEXT DEFAULT '', alamat TEXT DEFAULT '', hp TEXT DEFAULT '');
+INSERT OR IGNORE INTO pengirim(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS label(id INTEGER PRIMARY KEY AUTOINCREMENT, nama_penerima TEXT DEFAULT '', alamat TEXT DEFAULT '', hp TEXT DEFAULT '', dibuat TEXT DEFAULT CURRENT_TIMESTAMP);`;
+function all(sql, p = []){
+  const s = db.prepare(sql); s.bind(p);
+  const r = []; while (s.step()) r.push(s.getAsObject());
+  s.free(); return r;
+}
+const val = e => e.innerText.replace(/\n$/, '').trim();
+
+/* ---- tampilan ---- */
+function fillSender(){
+  const s = all('SELECT * FROM pengirim WHERE id=1')[0];
+  eds.filter(e => e.dataset.g === 's').forEach(e => e.textContent = s[e.dataset.f] || '');
+}
+function fillRecipient(){
+  const r = cur ? all('SELECT * FROM label WHERE id=?', [cur])[0] : null;
+  eds.filter(e => e.dataset.g === 'r').forEach(e => e.textContent = r ? r[e.dataset.f] : '');
+}
+function renderList(){
+  const rows = all('SELECT * FROM label ORDER BY id DESC');
+  const box = $('#list'); box.innerHTML = '';
+  if (!rows.length){ box.innerHTML = '<div class="empty">Belum ada label. Isi data penerima di sebelah kanan, otomatis tersimpan.</div>'; return; }
+  rows.forEach(r => {
+    const b = document.createElement('button');
+    b.className = 'item' + (r.id === cur ? ' on' : '');
+    const n = document.createElement('b'); n.textContent = r.nama_penerima || '(tanpa nama)';
+    const h = document.createElement('span'); h.textContent = r.hp || r.alamat.slice(0, 40);
+    b.append(n, h);
+    b.onclick = () => { cur = r.id; fillRecipient(); renderList(); };
+    box.append(b);
+  });
+}
+
+/* ---- simpan otomatis saat mengetik ---- */
+function save(){
+  const s = {}, r = {};
+  eds.forEach(e => (e.dataset.g === 's' ? s : r)[e.dataset.f] = val(e));
+  db.run('UPDATE pengirim SET nama=?, alamat=?, hp=? WHERE id=1', [s.nama, s.alamat, s.hp]);
+  const filled = r.nama_penerima || r.alamat || r.hp;
+  if (cur) db.run('UPDATE label SET nama_penerima=?, alamat=?, hp=? WHERE id=?', [r.nama_penerima, r.alamat, r.hp, cur]);
+  else if (filled){
+    db.run('INSERT INTO label(nama_penerima, alamat, hp) VALUES(?,?,?)', [r.nama_penerima, r.alamat, r.hp]);
+    cur = all('SELECT last_insert_rowid() AS id')[0].id;
+  }
+  renderList(); persist();
+}
+eds.forEach(e => e.addEventListener('input', () => {
+  $('#status').textContent = 'Menyimpan…';
+  clearTimeout(timer); timer = setTimeout(save, 400);
+}));
+// tempel sebagai teks biasa
+eds.forEach(e => e.addEventListener('paste', ev => {
+  ev.preventDefault();
+  document.execCommand('insertText', false, ev.clipboardData.getData('text/plain'));
+}));
+// No. HP dan nama: Enter tidak membuat baris baru
+eds.filter(e => e.dataset.f !== 'alamat').forEach(e => e.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); }));
+
+/* ---- tombol ---- */
+$('#bNew').onclick = () => { cur = null; fillRecipient(); renderList(); eds.find(e => e.dataset.f === 'nama_penerima').focus(); };
+function doPrint(w){
+  clearTimeout(timer); save();
+  const mode = $('#pgMode').value, n = Math.max(1, Math.min(40, +$('#copies').value || 1));
+  const pa = $('#pa'); pa.innerHTML = '';
+  (w === 's' ? ['shS'] : w === 'r' ? ['shR'] : ['shS', 'shR']).forEach(id => {
+    for (let i = 0; i < n; i++){
+      const c = document.getElementById(id).cloneNode(true);
+      c.removeAttribute('id');
+      c.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+      pa.append(c);
+    }
+  });
+  $('#pg').textContent = '@page{size:' + (mode === 'roll' ? '150mm 60mm' : mode === 'f4' ? '215mm 330mm' : 'A4') + ';margin:' + (mode === 'roll' ? '0' : '6mm') + '}';
+  document.body.className = mode;
+  // beri waktu browser menyusun isi cetak sebelum dialog dibuka
+  setTimeout(() => requestAnimationFrame(() => window.print()), 150);
+}
+// bersihkan area cetak hanya setelah dialog cetak ditutup
+window.addEventListener('afterprint', () => { $('#pa').innerHTML = ''; document.body.className = ''; });
+$('#bPrint').onclick = () => doPrint('all');
+document.querySelectorAll('[data-print]').forEach(b => b.onclick = () => doPrint(b.dataset.print));
+$('#bDel').onclick = () => {
+  if (!cur || !confirm('Hapus label penerima ini?')) return;
+  db.run('DELETE FROM label WHERE id=?', [cur]); cur = null;
+  fillRecipient(); renderList(); persist();
+};
+$('#bExp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([db.export()], {type: 'application/x-sqlite3'}));
+  a.download = 'label-pengiriman.sqlite'; a.click();
+};
+$('#fImp').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    db = new SQL.Database(new Uint8Array(await f.arrayBuffer()));
+    db.exec(SCHEMA); cur = null;
+    fillSender(); fillRecipient(); renderList(); persist();
+  } catch(e){ alert('File bukan database SQLite yang valid.'); }
+  ev.target.value = '';
+};
+
+/* ---- mulai ---- */
+(async () => {
+  try {
+    SQL = await initSqlJs({locateFile: f => 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/' + f});
+    let saved = null;
+    try { saved = await idb('readonly', st => st.get('db')); } catch(e){}
+    db = saved ? new SQL.Database(saved) : new SQL.Database();
+    db.exec(SCHEMA);
+    fillSender();
+    const last = all('SELECT id FROM label ORDER BY id DESC LIMIT 1')[0];
+    if (last) cur = last.id;
+    fillRecipient(); renderList();
+    $('#status').textContent = 'Database siap';
+  } catch(e){
+    $('#err').innerHTML = '<div class="warn">Database SQLite gagal dimuat. Buka file ini dengan koneksi internet (sql.js dimuat dari cdnjs).</div>';
+  }
+})();
+</script>
+</body>
+</html>
