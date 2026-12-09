@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracker Pembayaran Kontrak & PPh 21</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff;
+    --panel:#e3f3fb;
+    --panel-2:#ffffff;
+    --line:#87CEEB;
+    --text:#12303f;
+    --muted:#4a6b7c;
+    --accent:#0b7bb5;
+    --accent-2:#b45f06;
+    --danger:#c0392b;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding:32px 20px;
+  }
+  .wrap{max-width:1400px;margin:0 auto;}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:.2px;}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:800px;line-height:1.5;}
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:18px;
+  }
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .toolbar button{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .toolbar button:hover{border-color:var(--accent);color:var(--accent);}
+  .toolbar button.danger:hover{border-color:var(--danger);color:var(--danger);}
+  .toolbar button:disabled{opacity:.35;cursor:not-allowed;}
+  .toolbar button:disabled:hover{border-color:var(--line);color:var(--text);}
+  .toolbar .spacer{flex:1;}
+  .savedTag{font-size:12px;color:var(--muted);opacity:0;transition:opacity .3s;}
+  .savedTag.show{opacity:1;}
+
+  .btn-primary{
+    background:#87CEEB !important;color:#12303f !important;font-weight:700;border:none !important;
+  }
+
+  .gridwrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);}
+  table{border-collapse:collapse;font-size:13px;width:100%;min-width:1300px;table-layout:fixed;}
+  th,td{border:1px solid var(--line);padding:0;vertical-align:top;}
+  thead th{
+    background:#87CEEB;color:#0a3a52;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.4px;padding:10px 8px;position:sticky;top:0;z-index:2;text-align:left;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
+  }
+  .colResizer{
+    position:absolute;top:0;right:-4px;bottom:0;width:8px;cursor:col-resize;z-index:5;
+  }
+  .colResizer:hover, .colResizer.active{background:rgba(135,206,235,.6);}
+  body.colResizing{user-select:none;cursor:col-resize;}
+  td.rownum{background:#87CEEB;color:var(--muted);text-align:center;font-size:12px;width:42px;user-select:none;vertical-align:middle;}
+  .rownumInput{
+    width:100%;background:transparent;border:none;color:var(--accent-2);
+    text-align:center;font-size:12px;padding:8px 2px;font-family:inherit;font-weight:600;
+  }
+  .rownumInput:focus{outline:1px solid var(--accent);background:#d4ecf8;color:var(--text);}
+  td input, td select{
+    width:100%;background:transparent;border:none;color:var(--text);
+    padding:8px;font-size:13px;font-family:inherit;
+  }
+  td textarea{
+    width:100%;background:transparent;border:none;color:var(--text);
+    padding:8px;font-size:13px;font-family:inherit;
+    resize:none;overflow:hidden;display:block;line-height:1.4;
+    white-space:pre-wrap;word-break:break-word;min-height:34px;
+  }
+  td input:focus, td select:focus, td textarea:focus{outline:1px solid var(--accent);background:#d4ecf8;}
+  td select{cursor:pointer;}
+  td.numCell input{text-align:right;}
+  td.computed{position:relative;}
+  td.computed input{color:var(--accent-2);font-weight:600;}
+  td.computed.negative input{color:var(--danger);}
+  .resetIcon{
+    display:none;position:absolute;top:2px;right:2px;
+    width:16px;height:16px;border-radius:50%;
+    background:var(--panel);border:1px solid var(--accent-2);
+    color:var(--accent-2);font-size:10px;line-height:14px;text-align:center;
+    cursor:pointer;user-select:none;
+  }
+  td.computed.overridden .resetIcon{display:block;}
+  td.computed.overridden input{color:var(--text);font-weight:400;}
+  .persenCell{display:flex;flex-direction:column;}
+  .persenCustomInput{display:none;border-top:1px dashed var(--line);}
+  .bankCell{display:flex;flex-direction:column;}
+  .bankCell select.bankSelect{color:var(--text);}
+  .bankCell .bankCustomInput{display:none;border-top:1px dashed var(--line);}
+  .delrow{background:#87CEEB;text-align:center;cursor:pointer;color:var(--muted);width:34px;}
+  .delrow:hover{color:var(--danger);}
+  td.selCell{background:rgba(135,206,235,.45);box-shadow:inset 0 0 0 1px var(--accent);}
+  td.namaIncomplete{background:rgba(255,193,7,.25);box-shadow:inset 0 0 0 1px var(--accent-2);}
+  td.namaIncomplete textarea{color:var(--accent-2);}
+  tfoot td{background:#87CEEB;font-weight:700;color:var(--text);padding:9px 8px;}
+  tfoot td.totalLabel{text-align:right;color:#0a3a52;font-weight:600;}
+  tfoot td.numCell{text-align:right;color:#0a3a52;}
+
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;}
+  .hint b{color:var(--text);}
+
+  .autocomplete-box{
+    position:absolute;background:var(--panel-2);border:1px solid var(--accent);
+    border-radius:6px;max-height:170px;overflow-y:auto;z-index:50;
+    box-shadow:0 6px 16px rgba(0,0,0,.18);display:none;
+  }
+  .autocomplete-item{padding:7px 10px;font-size:13px;color:var(--text);cursor:pointer;}
+  .autocomplete-item:hover{background:#87CEEB;color:#12303f;}
+
+  .row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:4px;}
+  label.small{font-size:12.5px;color:var(--muted);display:block;margin-bottom:6px;}
+  .row select, .row input[type=text]{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:8px 10px;border-radius:8px;font-size:13px;
+  }
+  #downloadStatus{font-size:13px;margin-left:8px;color:var(--muted);}
+
+  .sheetTabsBar{
+    display:flex;align-items:center;gap:4px;flex-wrap:wrap;
+    margin-bottom:14px;padding-bottom:2px;
+  }
+  .sheetTab{
+    display:flex;align-items:center;gap:8px;
+    background:var(--panel-2);border:1px solid var(--line);border-bottom:none;
+    padding:8px 10px 8px 14px;border-radius:8px 8px 0 0;cursor:pointer;
+    font-size:13px;color:var(--muted);max-width:200px;user-select:none;
+  }
+  .sheetTab:hover{color:var(--text);}
+  .sheetTab.active{
+    background:var(--panel);color:var(--accent);font-weight:700;
+    border-color:var(--accent);position:relative;top:1px;
+  }
+  .sheetTabName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;}
+  .sheetTabClose{
+    width:16px;height:16px;border-radius:50%;text-align:center;line-height:16px;
+    font-size:10px;color:var(--muted);flex:0 0 auto;
+  }
+  .sheetTabClose:hover{background:var(--danger);color:#fff;}
+  .addSheetBtn{
+    background:var(--panel-2);border:1px dashed var(--line);color:var(--muted);
+    width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .addSheetBtn:hover{border-color:var(--accent);color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tracker Pembayaran Kontrak &amp; PPh 21</h1>
+  <p class="sub">Isi data kontrak per orang. Kolom <b style="color:var(--accent-2)">PPh 21</b>, <b style="color:var(--accent-2)">Setor KPPN</b>, dan <b style="color:var(--accent-2)">Nominal yg ditransfer</b> terisi otomatis dari rumus (warna kuning)
+  
+    <div class="sheetTabsBar" id="sheetTabsBar"></div>
+
+  <div class="panel">
+    <div class="row">
+      <div>
+        <label class="small">Persentase pajak default (baris baru)</label>
+        <select id="defaultPersen"></select>
+      </div>
+      <div>
+        <label class="small">Biaya transfer otomatis (non-Bank Jatim)</label>
+        <input type="text" id="defaultBiaya" value="2900" style="width:140px;">
+      </div>
+    </div>
+    <div class="toolbar" style="margin-top:12px;">
+      <button id="undoBtn">↶ Undo</button>
+      <button id="redoBtn">↷ Redo</button>
+      <button id="addRowBtn">+ Tambah baris</button>
+      <button id="bulkBiayaBtn">💸 Isi biaya transfer massal</button>
+      <button id="resetOverrideBtn">↺ Kembalikan semua ke rumus</button>
+      <button class="danger" id="clearBtn">🗑 Kosongkan semua</button>
+      <span class="spacer"></span>
+      <span class="savedTag" id="savedTag">✓ Tersimpan</span>
+    </div>
+    <div class="gridwrap">
+      <table id="grid">
+        <colgroup id="colGroup"></colgroup>
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="gridBody"></tbody>
+        <tfoot><tr id="footRow"></tr></tfoot>
+      </table>
+    </div>
+    <p class="hint">
+     
+    </p>
+  </div>
+
+  <div class="panel">
+    <button class="btn-primary" id="downloadBtn" style="padding:11px 22px;border-radius:8px;font-size:14px;cursor:pointer;">⬇ Unduh sebagai Excel (.xlsx)</button>
+    <button class="btn-primary" id="downloadPdfBtn" style="padding:11px 22px;border-radius:8px;font-size:14px;cursor:pointer;margin-left:8px;">⬇ Unduh sebagai PDF</button>
+    <span id="downloadStatus"></span>
+  </div>
+</div>
+
+<div class="autocomplete-box" id="autocompleteBox"></div>
+
+<script>
+/* ============ Konfigurasi ============ */
+const STORAGE_KEY = 'kppnTracker_v1';
+const KNOWN_NAMES_KEY = 'kppnTracker_knownNames';
+const KNOWN_REK_KEY = 'kppnTracker_knownRekenings';
+const MAX_HISTORY = 80;
+const COL_WIDTHS_KEY = 'kppnTracker_colWidths';
+const DEFAULT_COL_WIDTHS = {
+  no:42, nama:170, bank:120, rekening:170, nominalKontrak:160, pph21:150,
+  persen:120, biayaTransfer:130, nominalDitransfer:180, keterangan:220, action:34
+};
+let colWidths = Object.assign({}, DEFAULT_COL_WIDTHS);
+const PERSEN_OPTIONS = [0,1,1.5,2,2.5,3,4,5,6,7.5,10,15,20];
+const BANK_OPTIONS = ['Bank Jatim','BRI','BNI','BCA','Mandiri','BSI','BTN','CIMB Niaga','Danamon','Permata'];
+
+const COLUMNS = [
+  {key:'no', label:'No.', width:'42px'},
+  {key:'nama', label:'N A M A'},
+  {key:'bank', label:'NAMA BANK'},
+  {key:'rekening', label:'NO. REKENING'},
+  {key:'nominalKontrak', label:'NOMINAL SESUAI KONTRAK'},
+  {key:'pph21', label:'Setor KPPN / PPh 21'},
+  {key:'persen', label:'Persentase Pajak'},
+  {key:'biayaTransfer', label:'Biaya transfer'},
+  {key:'nominalDitransfer', label:'Nominal yg ditransfer ke Rekening'},
+  {key:'keterangan', label:'KETERANGAN'}
+];
+
+/* Urutan kolom data (tanpa "no" & "action") dipakai untuk navigasi Enter, blok-pilih, salin & tempel */
+const FIELD_ORDER = ['nama','bank','rekening','nominalKontrak','pph21','persen','biayaTransfer','nominalDitransfer','keterangan'];
+
+let rows = [];
+let startNo = 1;
+let history = [];
+let redoHistory = [];
+let knownNames = [];
+let knownRekenings = [];
+
+/* ============ Sheet (tab) ============ */
+let sheets = [];
+let activeSheetId = null;
+let sheetIdCounter = 1;
+
+function makeSheet(name){
+  return {
+    id: 's' + (sheetIdCounter++) + '_' + Date.now().toString(36) + Math.floor(Math.random()*1000),
+    name: name,
+    rows: [newRow(), newRow(), newRow(), newRow(), newRow()],
+    startNo: 1,
+    history: [],
+    redoHistory: []
+  };
+}
+function getActiveSheet(){
+  return sheets.find(s => s.id === activeSheetId) || sheets[0];
+}
+function syncActiveSheetFromGlobals(){
+  const s = getActiveSheet();
+  if(!s) return;
+  s.rows = rows;
+  s.startNo = startNo;
+  s.history = history;
+  s.redoHistory = redoHistory;
+}
+function loadGlobalsFromSheet(s){
+  rows = s.rows;
+  startNo = s.startNo;
+  history = s.history;
+  redoHistory = s.redoHistory;
+}
+function setRows(newRows){
+  rows = newRows;
+  const s = getActiveSheet();
+  if(s) s.rows = rows;
+}
+
+/* ============ Util angka & format ============ */
+function toNumber(v){
+  if(typeof v === 'number') return isNaN(v) ? 0 : v;
+  const cleaned = String(v == null ? '' : v).replace(/[^0-9-]/g,'');
+  const n = parseInt(cleaned, 10);
+  return isNaN(n) ? 0 : n;
+}
+function formatRp(n){
+  n = Math.round(toNumber(n));
+  const neg = n < 0;
+  const abs = Math.abs(n).toLocaleString('id-ID');
+  return (neg ? '-Rp ' : 'Rp ') + abs;
+}
+
+/* ============ Model baris ============ */
+function newRow(){
+  return {
+    nama:'', rekening:'', bank:'', bankCustom:'',
+    nominalKontrak:0,
+    persen: document.getElementById('defaultPersen') ? document.getElementById('defaultPersen').value : '5',
+    persenCustom:0,
+    pph21:0, pph21Override:false,
+    biayaTransfer:0, biayaOverride:false,
+    nominalDitransfer:0, ditransferOverride:false,
+    keterangan:''
+  };
+}
+
+function persenValueOf(row){
+  return row.persen === 'custom' ? toNumber(row.persenCustom) : parseFloat(row.persen);
+}
+
+function biayaAutoValue(row){
+  const namaBank = bankLabelOf(row).trim().toLowerCase();
+  if(namaBank.includes('jatim')) return 0;
+  const el = document.getElementById('defaultBiaya');
+  return el ? toNumber(el.value) : 0;
+}
+
+function recomputeRow(idx){
+  const row = rows[idx];
+  const kontrak = toNumber(row.nominalKontrak);
+  const persenVal = persenValueOf(row);
+  if(!row.pph21Override){
+    row.pph21 = Math.round(kontrak * (persenVal/100));
+  }
+  if(!row.biayaOverride){
+    row.biayaTransfer = biayaAutoValue(row);
+  }
+  const biaya = toNumber(row.biayaTransfer);
+  if(!row.ditransferOverride){
+    row.nominalDitransfer = kontrak - row.pph21 - biaya;
+  }
+}
+
+/* ============ Undo / Redo ============ */
+function snapshot(){
+  history.push(JSON.stringify(rows));
+  if(history.length > MAX_HISTORY) history.shift();
+  redoHistory = [];
+  updateUndoRedoButtons();
+}
+function undo(){
+  if(history.length === 0) return;
+  redoHistory.push(JSON.stringify(rows));
+  setRows(JSON.parse(history.pop()));
+  renderAll();
+  updateUndoRedoButtons();
+  saveToStorage();
+}
+function redo(){
+  if(redoHistory.length === 0) return;
+  history.push(JSON.stringify(rows));
+  setRows(JSON.parse(redoHistory.pop()));
+  renderAll();
+  updateUndoRedoButtons();
+  saveToStorage();
+}
+function updateUndoRedoButtons(){
+  document.getElementById('undoBtn').disabled = history.length === 0;
+  document.getElementById('redoBtn').disabled = redoHistory.length === 0;
+}
+
+/* ============ Simpan & muat ============ */
+let saveTimer = null;
+function saveToStorage(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{
+      syncActiveSheetFromGlobals();
+      const payload = {
+        sheets: sheets.map(s => ({ id: s.id, name: s.name, rows: s.rows, startNo: s.startNo })),
+        activeSheetId,
+        defaultPersen: document.getElementById('defaultPersen').value,
+        defaultBiaya: document.getElementById('defaultBiaya').value
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(KNOWN_NAMES_KEY, JSON.stringify(knownNames));
+      localStorage.setItem(KNOWN_REK_KEY, JSON.stringify(knownRekenings));
+      const tag = document.getElementById('savedTag');
+      tag.classList.add('show');
+      clearTimeout(tag._t);
+      tag._t = setTimeout(()=> tag.classList.remove('show'), 1200);
+    }catch(e){ /* penyimpanan tidak tersedia, abaikan diam-diam */ }
+  }, 250);
+}
+function loadFromStorage(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const prev = JSON.parse(raw);
+      if(prev && Array.isArray(prev.sheets) && prev.sheets.length){
+        // format baru: banyak sheet
+        sheets = prev.sheets.map((s, i) => ({
+          id: s.id || ('s' + (i+1) + '_' + Date.now().toString(36)),
+          name: s.name || ('Sheet ' + (i+1)),
+          rows: (Array.isArray(s.rows) && s.rows.length) ? s.rows : [newRow(), newRow(), newRow(), newRow(), newRow()],
+          startNo: s.startNo !== undefined ? (toNumber(s.startNo) || 1) : 1,
+          history: [],
+          redoHistory: []
+        }));
+        activeSheetId = (prev.activeSheetId && sheets.some(s => s.id === prev.activeSheetId))
+          ? prev.activeSheetId : sheets[0].id;
+      } else if(prev && Array.isArray(prev.rows) && prev.rows.length){
+        // migrasi dari format lama (satu sheet saja)
+        const migrated = makeSheet('Sheet 1');
+        migrated.id = 's1_migrated';
+        migrated.rows = prev.rows;
+        migrated.startNo = prev.startNo !== undefined ? (toNumber(prev.startNo) || 1) : 1;
+        sheets = [migrated];
+        activeSheetId = migrated.id;
+      }
+      if(prev.defaultPersen !== undefined) setTimeout(()=>{ document.getElementById('defaultPersen').value = prev.defaultPersen; }, 0);
+      if(prev.defaultBiaya !== undefined) setTimeout(()=>{ document.getElementById('defaultBiaya').value = prev.defaultBiaya; }, 0);
+    }
+    knownNames = JSON.parse(localStorage.getItem(KNOWN_NAMES_KEY) || '[]');
+    knownRekenings = JSON.parse(localStorage.getItem(KNOWN_REK_KEY) || '[]');
+  }catch(e){ /* abaikan */ }
+  if(sheets.length === 0){
+    sheets = [makeSheet('Sheet 1')];
+    activeSheetId = sheets[0].id;
+  }
+  loadGlobalsFromSheet(getActiveSheet());
+}
+function rememberValue(list, key, value){
+  value = (value || '').trim();
+  if(!value) return;
+  if(!list.includes(value)){
+    list.push(value);
+    if(list.length > 500) list.shift();
+    localStorage.setItem(key, JSON.stringify(list));
+  }
+}
+
+/* ============ Render ============ */
+const headRow = document.getElementById('headRow');
+const gridBody = document.getElementById('gridBody');
+const footRow = document.getElementById('footRow');
+const defaultPersenSel = document.getElementById('defaultPersen');
+
+function bankOptionsHtml(selectedVal){
+  let html = `<option value="" ${!selectedVal ? 'selected' : ''}>Bank...</option>`;
+  BANK_OPTIONS.forEach(b=>{
+    html += `<option value="${b}" ${selectedVal===b ? 'selected' : ''}>${b}</option>`;
+  });
+  html += `<option value="custom" ${selectedVal==='custom' ? 'selected' : ''}>Lainnya…</option>`;
+  return html;
+}
+function bankLabelOf(row){
+  return row.bank === 'custom' ? (row.bankCustom || '') : (row.bank || '');
+}
+
+function persenOptionsHtml(selectedVal){
+  let html = '';
+  PERSEN_OPTIONS.forEach(p=>{
+    const v = String(p);
+    html += `<option value="${v}" ${String(selectedVal)===v ? 'selected' : ''}>${p}%</option>`;
+  });
+  html += `<option value="custom" ${selectedVal==='custom' ? 'selected' : ''}>Kustom…</option>`;
+  return html;
+}
+
+function renderHead(){
+  headRow.innerHTML = COLUMNS.map(c=>
+    `<th data-colkey="${c.key}">${c.label}<span class="colResizer" data-colkey="${c.key}" title="Tarik untuk mengubah lebar (klik ganda untuk reset)"></span></th>`
+  ).join('') + '<th data-colkey="action"></th>';
+  defaultPersenSel.innerHTML = persenOptionsHtml('5');
+}
+
+/* ============ Lebar kolom (bisa diatur / resize) ============ */
+function loadColWidths(){
+  let saved = {};
+  try{ saved = JSON.parse(localStorage.getItem(COL_WIDTHS_KEY) || '{}'); }catch(e){ saved = {}; }
+  colWidths = Object.assign({}, DEFAULT_COL_WIDTHS, saved);
+}
+function saveColWidths(){
+  try{ localStorage.setItem(COL_WIDTHS_KEY, JSON.stringify(colWidths)); }catch(e){ /* abaikan */ }
+}
+function renderColGroup(){
+  const colGroupEl = document.getElementById('colGroup');
+  const keys = COLUMNS.map(c=>c.key).concat(['action']);
+  colGroupEl.innerHTML = keys.map(k=>`<col data-colkey="${k}" style="width:${colWidths[k] || 80}px">`).join('');
+}
+
+let colResizing = null;
+headRow.addEventListener('mousedown', e=>{
+  const handle = e.target.closest('.colResizer');
+  if(!handle) return;
+  e.preventDefault();
+  const key = handle.dataset.colkey;
+  const col = document.querySelector(`#colGroup col[data-colkey="${key}"]`);
+  if(!col) return;
+  colResizing = { key, startX: e.clientX, startWidth: col.getBoundingClientRect().width };
+  handle.classList.add('active');
+  document.body.classList.add('colResizing');
+});
+document.addEventListener('mousemove', e=>{
+  if(!colResizing) return;
+  const delta = e.clientX - colResizing.startX;
+  const newWidth = Math.max(36, Math.round(colResizing.startWidth + delta));
+  const col = document.querySelector(`#colGroup col[data-colkey="${colResizing.key}"]`);
+  if(col) col.style.width = newWidth + 'px';
+});
+document.addEventListener('mouseup', ()=>{
+  if(!colResizing) return;
+  const col = document.querySelector(`#colGroup col[data-colkey="${colResizing.key}"]`);
+  if(col) colWidths[colResizing.key] = parseInt(col.style.width, 10);
+  document.querySelectorAll('.colResizer.active').forEach(h=> h.classList.remove('active'));
+  document.body.classList.remove('colResizing');
+  colResizing = null;
+  saveColWidths();
+  autosizeAllIn(gridBody);
+});
+headRow.addEventListener('dblclick', e=>{
+  const handle = e.target.closest('.colResizer');
+  if(!handle) return;
+  const key = handle.dataset.colkey;
+  colWidths[key] = DEFAULT_COL_WIDTHS[key] || 80;
+  const col = document.querySelector(`#colGroup col[data-colkey="${key}"]`);
+  if(col) col.style.width = colWidths[key] + 'px';
+  saveColWidths();
+});
+
+function escapeHtml(str){
+  return String(str == null ? '' : str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function isRowIncomplete(row){
+  const bankFilled = row.bank === 'custom' ? !!(row.bankCustom || '').trim() : !!row.bank;
+  const checks = [
+    !!(row.nama || '').trim(),
+    bankFilled,
+    !!(row.rekening || '').trim(),
+    !!toNumber(row.nominalKontrak),
+    !!toNumber(row.pph21),
+    !!toNumber(row.nominalDitransfer),
+    !!(row.keterangan || '').trim()
+  ];
+  return checks.some(ok => !ok);
+}
+
+function rowHtml(row, idx){
+  const persenIsCustom = row.persen === 'custom';
+  const bankIsCustom = row.bank === 'custom';
+  const ditransferNeg = toNumber(row.nominalDitransfer) < 0;
+  const namaIncomplete = isRowIncomplete(row);
+  return `
+    <td class="rownum">${idx === 0
+        ? `<input type="text" class="rownumInput" id="startNoInput" data-field="startNo" value="${escapeAttr(startNo)}" title="Ubah nomor awal — baris berikutnya otomatis mengikuti urutan">`
+        : (startNo + idx)}</td>
+    <td data-colcell="nama" class="${namaIncomplete ? 'namaIncomplete' : ''}" title="${namaIncomplete ? 'Masih ada kolom yang belum terisi pada baris ini' : ''}"><textarea class="autoTA" rows="1" data-row="${idx}" data-field="nama" placeholder="Nama...">${escapeHtml(row.nama)}</textarea></td>
+    <td data-colcell="bank" class="bankCell">
+      <select class="bankSelect" data-row="${idx}" data-field="bank">${bankOptionsHtml(row.bank)}</select>
+      <textarea class="autoTA bankCustomInput" rows="1" data-row="${idx}" data-field="bankCustom" placeholder="nama bank..." style="display:${bankIsCustom ? 'block' : 'none'}">${escapeHtml(row.bankCustom)}</textarea>
+    </td>
+    <td data-colcell="rekening"><textarea class="autoTA" rows="1" data-row="${idx}" data-field="rekening" placeholder="No. rekening...">${escapeHtml(row.rekening)}</textarea></td>
+    <td data-colcell="nominalKontrak" class="numCell"><input type="text" data-row="${idx}" data-field="nominalKontrak" value="${formatRp(row.nominalKontrak)}"></td>
+    <td data-colcell="pph21" class="numCell computed ${row.pph21Override ? 'overridden' : ''}">
+      <input type="text" data-row="${idx}" data-field="pph21" value="${formatRp(row.pph21)}">
+      <span class="resetIcon" data-reset="pph21Override" data-row="${idx}" title="Kembalikan ke rumus otomatis">↺</span>
+    </td>
+    <td data-colcell="persen" class="persenCell">
+      <select data-row="${idx}" data-field="persen">${persenOptionsHtml(row.persen)}</select>
+      <input type="text" class="persenCustomInput" data-row="${idx}" data-field="persenCustom" value="${row.persenCustom || ''}" placeholder="isi %" style="display:${persenIsCustom ? 'block' : 'none'}">
+    </td>
+    <td data-colcell="biayaTransfer" class="numCell computed ${row.biayaOverride ? 'overridden' : ''}">
+      <input type="text" data-row="${idx}" data-field="biayaTransfer" value="${formatRp(row.biayaTransfer)}">
+      <span class="resetIcon" data-reset="biayaOverride" data-row="${idx}" title="Kembalikan ke otomatis (berdasarkan bank)">↺</span>
+    </td>
+    <td data-colcell="nominalDitransfer" class="numCell computed ${row.ditransferOverride ? 'overridden' : ''} ${ditransferNeg ? 'negative' : ''}">
+      <input type="text" data-row="${idx}" data-field="nominalDitransfer" value="${formatRp(row.nominalDitransfer)}">
+      <span class="resetIcon" data-reset="ditransferOverride" data-row="${idx}" title="Kembalikan ke rumus otomatis">↺</span>
+    </td>
+    <td data-colcell="keterangan"><textarea class="autoTA" rows="1" data-row="${idx}" data-field="keterangan" placeholder="">${escapeHtml(row.keterangan)}</textarea></td>
+    <td class="delrow" data-del="${idx}" title="Hapus baris">✕</td>
+  `;
+}
+
+function refreshIncompleteMark(idx){
+  const tr = gridBody.querySelector(`tr[data-idx="${idx}"]`);
+  if(!tr) return;
+  const namaTd = tr.querySelector('td[data-colcell="nama"]');
+  if(!namaTd) return;
+  const incomplete = isRowIncomplete(rows[idx]);
+  namaTd.classList.toggle('namaIncomplete', incomplete);
+  namaTd.title = incomplete ? 'Masih ada kolom yang belum terisi pada baris ini' : '';
+}
+
+function autosizeTA(el){
+  if(!el || el.tagName !== 'TEXTAREA') return;
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+function autosizeAllIn(container){
+  container.querySelectorAll('textarea.autoTA').forEach(autosizeTA);
+}
+
+function renderRow(idx){
+  const tr = gridBody.querySelector(`tr[data-idx="${idx}"]`);
+  if(tr){
+    tr.innerHTML = rowHtml(rows[idx], idx);
+    autosizeAllIn(tr);
+  }
+  updateTotals();
+}
+
+function renderAll(){
+  rows.forEach((_, i)=> recomputeRow(i));
+  gridBody.innerHTML = rows.map((row, idx)=> `<tr data-idx="${idx}">${rowHtml(row, idx)}</tr>`).join('');
+  autosizeAllIn(gridBody);
+  updateTotals();
+}
+
+function updateTotals(){
+  let sumKontrak=0, sumPph=0, sumBiaya=0, sumDitransfer=0;
+  rows.forEach(r=>{
+    sumKontrak += toNumber(r.nominalKontrak);
+    sumPph += toNumber(r.pph21);
+    sumBiaya += toNumber(r.biayaTransfer);
+    sumDitransfer += toNumber(r.nominalDitransfer);
+  });
+  footRow.innerHTML = `
+    <td class="totalLabel" colspan="4">TOTAL (${rows.length} baris)</td>
+    <td class="numCell">${formatRp(sumKontrak)}</td>
+    <td class="numCell">${formatRp(sumPph)}</td>
+    <td></td>
+    <td class="numCell">${formatRp(sumBiaya)}</td>
+    <td class="numCell">${formatRp(sumDitransfer)}</td>
+    <td></td><td></td>
+  `;
+}
+
+function updateRowNumbers(){
+  gridBody.querySelectorAll('tr[data-idx]').forEach(tr=>{
+    const idx = parseInt(tr.dataset.idx, 10);
+    if(idx === 0) return; // baris pertama tetap berupa input yang sedang diedit
+    const cell = tr.querySelector('td.rownum');
+    if(cell) cell.textContent = startNo + idx;
+  });
+}
+
+function escapeAttr(str){ return String(str == null ? '' : str).replace(/"/g,'&quot;'); }
+
+/* ============ Navigasi kolom & pemetaan field ============ */
+function colKeyOf(field){
+  if(!field) return null;
+  if(field === 'bankCustom') return 'bank';
+  if(field === 'persenCustom') return 'persen';
+  if(FIELD_ORDER.includes(field)) return field;
+  return null;
+}
+function getPrimaryEl(idx, colKey){
+  const tr = gridBody.querySelector(`tr[data-idx="${idx}"]`);
+  if(!tr) return null;
+  const row = rows[idx];
+  if(!row) return null;
+  if(colKey === 'bank'){
+    if(row.bank === 'custom'){
+      const el = tr.querySelector('[data-field="bankCustom"]');
+      if(el) return el;
+    }
+    return tr.querySelector('[data-field="bank"]');
+  }
+  if(colKey === 'persen'){
+    if(row.persen === 'custom'){
+      const el = tr.querySelector('[data-field="persenCustom"]');
+      if(el) return el;
+    }
+    return tr.querySelector('[data-field="persen"]');
+  }
+  return tr.querySelector(`[data-field="${colKey}"]`);
+}
+
+/* ============ Enter: pindah langsung ke baris di bawahnya ============ */
+gridBody.addEventListener('keydown', e=>{
+  if(e.key !== 'Enter' || e.shiftKey) return;
+  const t = e.target;
+  const field = t.dataset.field;
+  if(!field || field === 'startNo') return;
+  const colKey = colKeyOf(field);
+  if(!colKey) return;
+  const idx = parseInt(t.dataset.row, 10);
+  if(isNaN(idx)) return;
+  e.preventDefault();
+  moveDown(idx, colKey);
+});
+function moveDown(idx, colKey){
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const targetRow = idx + 1;
+  if(targetRow >= rows.length){
+    snapshot();
+    rows.push(newRow());
+    renderAll();
+    saveToStorage();
+  }
+  requestAnimationFrame(()=>{
+    const el = getPrimaryEl(targetRow, colKey);
+    if(el){
+      el.focus();
+      if(el.select) el.select();
+      selAnchor = { row: targetRow, col: FIELD_ORDER.indexOf(colKey) };
+      selActive = selAnchor;
+      renderSelectionVisual();
+    }
+  });
+}
+
+/* ============ Blok-pilih banyak sel (drag) ============ */
+let selAnchor = null;
+let selActive = null;
+let isSelecting = false;
+
+function cellsInRange(){
+  if(!selAnchor || !selActive) return null;
+  return {
+    r1: Math.min(selAnchor.row, selActive.row), r2: Math.max(selAnchor.row, selActive.row),
+    c1: Math.min(selAnchor.col, selActive.col), c2: Math.max(selAnchor.col, selActive.col)
+  };
+}
+function clearSelectionVisual(){
+  gridBody.querySelectorAll('.selCell').forEach(td => td.classList.remove('selCell'));
+}
+function renderSelectionVisual(){
+  clearSelectionVisual();
+  const range = cellsInRange();
+  if(!range) return;
+  const { r1, r2, c1, c2 } = range;
+  if(r1 === r2 && c1 === c2) return; // satu sel saja, tidak perlu overlay
+  for(let r = r1; r <= r2; r++){
+    const tr = gridBody.querySelector(`tr[data-idx="${r}"]`);
+    if(!tr) continue;
+    for(let c = c1; c <= c2; c++){
+      const td = tr.querySelector(`td[data-colcell="${FIELD_ORDER[c]}"]`);
+      if(td) td.classList.add('selCell');
+    }
+  }
+}
+gridBody.addEventListener('mousedown', e=>{
+  const td = e.target.closest('td[data-colcell]');
+  if(!td) return;
+  const tr = td.closest('tr[data-idx]');
+  if(!tr) return;
+  const row = parseInt(tr.dataset.idx, 10);
+  const col = FIELD_ORDER.indexOf(td.dataset.colcell);
+  if(col === -1) return;
+  selAnchor = { row, col };
+  selActive = { row, col };
+  isSelecting = true;
+  renderSelectionVisual();
+});
+gridBody.addEventListener('mouseover', e=>{
+  if(!isSelecting) return;
+  const td = e.target.closest('td[data-colcell]');
+  if(!td) return;
+  const tr = td.closest('tr[data-idx]');
+  if(!tr) return;
+  const row = parseInt(tr.dataset.idx, 10);
+  const col = FIELD_ORDER.indexOf(td.dataset.colcell);
+  if(col === -1) return;
+  selActive = { row, col };
+  renderSelectionVisual();
+});
+document.addEventListener('mouseup', ()=>{ isSelecting = false; });
+
+/* ============ Salin (Ctrl+C) ============ */
+function cellDisplayValue(row, colKey){
+  switch(colKey){
+    case 'nama': return row.nama || '';
+    case 'bank': return bankLabelOf(row);
+    case 'rekening': return row.rekening || '';
+    case 'nominalKontrak': return String(toNumber(row.nominalKontrak));
+    case 'pph21': return String(toNumber(row.pph21));
+    case 'persen': return String(persenValueOf(row));
+    case 'biayaTransfer': return String(toNumber(row.biayaTransfer));
+    case 'nominalDitransfer': return String(toNumber(row.nominalDitransfer));
+    case 'keterangan': return row.keterangan || '';
+    default: return '';
+  }
+}
+document.addEventListener('copy', e=>{
+  const active = document.activeElement;
+  if(!active || !gridBody.contains(active)) return;
+  const range = cellsInRange();
+  if(!range) return;
+  const { r1, r2, c1, c2 } = range;
+  const lines = [];
+  for(let r = r1; r <= r2; r++){
+    if(r >= rows.length) break;
+    const row = rows[r];
+    const cols = [];
+    for(let c = c1; c <= c2; c++) cols.push(cellDisplayValue(row, FIELD_ORDER[c]));
+    lines.push(cols.join('\t'));
+  }
+  if(!lines.length) return;
+  e.clipboardData.setData('text/plain', lines.join('\n'));
+  e.preventDefault();
+});
+
+/* ============ Tempel (Ctrl+V) ============ */
+function setCellValue(row, colKey, rawVal){
+  rawVal = (rawVal == null ? '' : String(rawVal)).trim();
+  switch(colKey){
+    case 'nama': row.nama = rawVal; break;
+    case 'rekening': row.rekening = rawVal; break;
+    case 'keterangan': row.keterangan = rawVal; break;
+    case 'bank': {
+      if(!rawVal){ row.bank = ''; row.bankCustom = ''; break; }
+      const match = BANK_OPTIONS.find(b => b.toLowerCase() === rawVal.toLowerCase());
+      if(match){ row.bank = match; row.bankCustom = ''; }
+      else { row.bank = 'custom'; row.bankCustom = rawVal; }
+      break;
+    }
+    case 'persen': {
+      const num = parseFloat(rawVal.replace('%','').replace(/[^0-9.,-]/g,'').replace(',', '.'));
+      if(!isNaN(num)){
+        if(PERSEN_OPTIONS.includes(num)) row.persen = String(num);
+        else { row.persen = 'custom'; row.persenCustom = num; }
+      }
+      break;
+    }
+    case 'nominalKontrak': row.nominalKontrak = toNumber(rawVal); break;
+    case 'pph21': row.pph21 = toNumber(rawVal); row.pph21Override = true; break;
+    case 'biayaTransfer': row.biayaTransfer = toNumber(rawVal); row.biayaOverride = true; break;
+    case 'nominalDitransfer': row.nominalDitransfer = toNumber(rawVal); row.ditransferOverride = true; break;
+  }
+}
+document.addEventListener('paste', e=>{
+  const active = document.activeElement;
+  if(!active || !gridBody.contains(active)) return;
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  if(!text) return;
+  if(!/\t|\n|\r/.test(text)) return; // biarkan tempel biasa untuk teks satu nilai
+  e.preventDefault();
+
+  const field = active.dataset.field;
+  const colKey = colKeyOf(field);
+  let startRow, startCol;
+  const range = cellsInRange();
+  if(range){
+    startRow = range.r1;
+    startCol = range.c1;
+  } else {
+    const idx = parseInt(active.dataset.row, 10);
+    startRow = isNaN(idx) ? 0 : idx;
+    startCol = colKey ? FIELD_ORDER.indexOf(colKey) : 0;
+  }
+  if(startCol < 0) startCol = 0;
+
+  const lines = text.replace(/\r/g, '').split('\n');
+  while(lines.length && lines[lines.length - 1] === '') lines.pop();
+  if(!lines.length) return;
+
+  snapshot();
+  lines.forEach((line, rOff)=>{
+    const targetRow = startRow + rOff;
+    while(targetRow >= rows.length) rows.push(newRow());
+    const cols = line.split('\t');
+    cols.forEach((val, cOff)=>{
+      const targetCol = startCol + cOff;
+      if(targetCol >= FIELD_ORDER.length) return;
+      setCellValue(rows[targetRow], FIELD_ORDER[targetCol], val);
+    });
+  });
+  rows.forEach((_, i)=> recomputeRow(i));
+  renderAll();
+  saveToStorage();
+});
+
+/* ============ Tab sheet ============ */
+function renderSheetTabs(){
+  const bar = document.getElementById('sheetTabsBar');
+  bar.innerHTML = sheets.map(s => `
+    <div class="sheetTab ${s.id === activeSheetId ? 'active' : ''}" data-sheet="${s.id}" title="Klik untuk pindah sheet, klik dua kali untuk ganti nama">
+      <span class="sheetTabName">${escapeHtml(s.name)}</span>
+      <span class="sheetTabClose" data-close="${s.id}" title="Hapus sheet ini">✕</span>
+    </div>
+  `).join('') + `<button class="addSheetBtn" id="addSheetBtn" title="Tambah sheet baru">+</button>`;
+}
+
+function switchSheet(id){
+  if(id === activeSheetId) return;
+  syncActiveSheetFromGlobals();
+  activeSheetId = id;
+  loadGlobalsFromSheet(getActiveSheet());
+  renderAll();
+  updateUndoRedoButtons();
+  renderSheetTabs();
+  saveToStorage();
+}
+
+function addSheet(){
+  syncActiveSheetFromGlobals();
+  const s = makeSheet('Sheet ' + (sheets.length + 1));
+  sheets.push(s);
+  activeSheetId = s.id;
+  loadGlobalsFromSheet(s);
+  renderAll();
+  updateUndoRedoButtons();
+  renderSheetTabs();
+  saveToStorage();
+}
+
+function renameSheet(id){
+  const s = sheets.find(x => x.id === id);
+  if(!s) return;
+  const name = window.prompt('Nama sheet:', s.name);
+  if(name === null) return;
+  const trimmed = name.trim();
+  if(trimmed) s.name = trimmed;
+  renderSheetTabs();
+  saveToStorage();
+}
+
+function deleteSheet(id){
+  if(sheets.length <= 1){ alert('Minimal harus ada 1 sheet.'); return; }
+  const s = sheets.find(x => x.id === id);
+  if(!s) return;
+  if(!confirm(`Hapus sheet "${s.name}"? Semua data di dalamnya akan hilang.`)) return;
+  const wasActive = id === activeSheetId;
+  sheets = sheets.filter(x => x.id !== id);
+  if(wasActive){
+    activeSheetId = sheets[0].id;
+    loadGlobalsFromSheet(getActiveSheet());
+    renderAll();
+    updateUndoRedoButtons();
+  }
+  renderSheetTabs();
+  saveToStorage();
+}
+
+document.getElementById('sheetTabsBar').addEventListener('click', e=>{
+  const addBtn = e.target.closest('#addSheetBtn');
+  if(addBtn){ addSheet(); return; }
+  const close = e.target.closest('[data-close]');
+  if(close){ e.stopPropagation(); deleteSheet(close.dataset.close); return; }
+  const tab = e.target.closest('.sheetTab');
+  if(tab) switchSheet(tab.dataset.sheet);
+});
+document.getElementById('sheetTabsBar').addEventListener('dblclick', e=>{
+  const tab = e.target.closest('.sheetTab');
+  if(tab) renameSheet(tab.dataset.sheet);
+});
+
+/* ============ Autocomplete ============ */
+const autocompleteBox = document.getElementById('autocompleteBox');
+let autoTarget = null;
+
+function showAutocomplete(inputEl, list, query){
+  const filtered = list.filter(v => v.toLowerCase().includes(query.toLowerCase()) && v.toLowerCase() !== query.toLowerCase());
+  if(filtered.length === 0 || !query){ hideAutocomplete(); return; }
+  autoTarget = inputEl;
+  autocompleteBox.innerHTML = filtered.slice(0,8).map(v => `<div class="autocomplete-item">${v.replace(/</g,'&lt;')}</div>`).join('');
+  const rect = inputEl.getBoundingClientRect();
+  autocompleteBox.style.left = (rect.left + window.scrollX) + 'px';
+  autocompleteBox.style.top = (rect.bottom + window.scrollY) + 'px';
+  autocompleteBox.style.width = rect.width + 'px';
+  autocompleteBox.style.display = 'block';
+  Array.from(autocompleteBox.children).forEach((item, i)=>{
+    item.addEventListener('mousedown', e=>{
+      e.preventDefault();
+      inputEl.value = filtered[i];
+      inputEl.dispatchEvent(new Event('input', {bubbles:true}));
+      hideAutocomplete();
+      inputEl.blur();
+    });
+  });
+}
+function hideAutocomplete(){
+  autocompleteBox.style.display = 'none';
+  autocompleteBox.innerHTML = '';
+  autoTarget = null;
+}
+document.addEventListener('mousedown', e=>{
+  if(!autocompleteBox.contains(e.target)) hideAutocomplete();
+});
+
+/* ============ Event delegation ============ */
+gridBody.addEventListener('input', e=>{
+  const t = e.target;
+  const field = t.dataset.field;
+  if(field === 'startNo'){
+    startNo = toNumber(t.value);
+    updateRowNumbers();
+    saveToStorage();
+    return;
+  }
+  const idx = parseInt(t.dataset.row, 10);
+  if(isNaN(idx) || !field) return;
+  const row = rows[idx];
+
+  if(field === 'nama' || field === 'rekening' || field === 'keterangan'){
+    row[field] = t.value;
+    autosizeTA(t);
+    if(field === 'nama') showAutocomplete(t, knownNames, t.value);
+    if(field === 'rekening') showAutocomplete(t, knownRekenings, t.value);
+    refreshIncompleteMark(idx);
+    saveToStorage();
+    return;
+  }
+  if(field === 'persenCustom' || field === 'bankCustom'){
+    row[field] = t.value;
+    if(field === 'bankCustom') autosizeTA(t);
+    refreshIncompleteMark(idx);
+    saveToStorage();
+    return;
+  }
+  if(field === 'nominalKontrak'){
+    row[field] = t.value; // simpan mentah dulu, diformat saat blur
+    refreshIncompleteMark(idx);
+    return;
+  }
+  if(['pph21','nominalDitransfer','biayaTransfer'].includes(field)){
+    const overrideKey = field === 'pph21' ? 'pph21Override' : field === 'biayaTransfer' ? 'biayaOverride' : 'ditransferOverride';
+    if(!row[overrideKey]){
+      row[overrideKey] = true;
+      const td = t.closest('td');
+      td.classList.add('overridden');
+    }
+    row[field] = t.value;
+    refreshIncompleteMark(idx);
+    return;
+  }
+});
+
+gridBody.addEventListener('focusin', e=>{
+  if((e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') && (e.target.dataset.field === 'nama' || e.target.dataset.field === 'rekening')){
+    // trigger tampilan saran jika sudah ada teks
+    const field = e.target.dataset.field;
+    const list = field === 'nama' ? knownNames : knownRekenings;
+    if(e.target.value) showAutocomplete(e.target, list, e.target.value);
+  }
+  // lacak sel aktif untuk keperluan blok-pilih, salin & tempel
+  const colKey = colKeyOf(e.target.dataset.field);
+  const idx = parseInt(e.target.dataset.row, 10);
+  if(colKey && !isNaN(idx) && !isSelecting){
+    selAnchor = { row: idx, col: FIELD_ORDER.indexOf(colKey) };
+    selActive = selAnchor;
+    renderSelectionVisual();
+  }
+});
+
+gridBody.addEventListener('focusout', e=>{
+  const t = e.target;
+  const field = t.dataset.field;
+  if(field === 'startNo'){
+    if(!startNo && startNo !== 0) startNo = 1;
+    t.value = startNo;
+    updateRowNumbers();
+    saveToStorage();
+    return;
+  }
+  const idx = parseInt(t.dataset.row, 10);
+  if(isNaN(idx) || !field) return;
+  const row = rows[idx];
+
+  if(field === 'nama'){ rememberValue(knownNames, KNOWN_NAMES_KEY, t.value); saveToStorage(); return; }
+  if(field === 'rekening'){ rememberValue(knownRekenings, KNOWN_REK_KEY, t.value); saveToStorage(); return; }
+  if(field === 'keterangan'){ saveToStorage(); return; }
+  if(field === 'bankCustom'){
+    snapshot();
+    recomputeRow(idx);
+    renderRow(idx);
+    saveToStorage();
+    return;
+  }
+  if(field === 'persenCustom'){
+    snapshot();
+    recomputeRow(idx);
+    renderRow(idx);
+    saveToStorage();
+    return;
+  }
+  if(['nominalKontrak','biayaTransfer','pph21','nominalDitransfer'].includes(field)){
+    snapshot();
+    row[field] = toNumber(t.value);
+    recomputeRow(idx);
+    renderRow(idx);
+    saveToStorage();
+    return;
+  }
+});
+
+gridBody.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.tagName !== 'SELECT') return;
+  const idx = parseInt(t.dataset.row, 10);
+  const field = t.dataset.field;
+  if(isNaN(idx) || !field) return;
+  snapshot();
+  if(field === 'persen'){
+    rows[idx].persen = t.value;
+    recomputeRow(idx);
+    renderRow(idx);
+  } else if(field === 'bank'){
+    rows[idx].bank = t.value;
+    recomputeRow(idx);
+    renderRow(idx);
+  }
+  saveToStorage();
+});
+
+gridBody.addEventListener('click', e=>{
+  const del = e.target.closest('[data-del]');
+  if(del){
+    const idx = parseInt(del.dataset.del, 10);
+    if(rows.length <= 1) return;
+    snapshot();
+    rows.splice(idx, 1);
+    renderAll();
+    saveToStorage();
+    return;
+  }
+  const reset = e.target.closest('[data-reset]');
+  if(reset){
+    const idx = parseInt(reset.dataset.row, 10);
+    const key = reset.dataset.reset;
+    snapshot();
+    rows[idx][key] = false;
+    recomputeRow(idx);
+    renderRow(idx);
+    saveToStorage();
+  }
+});
+
+/* ============ Toolbar ============ */
+document.getElementById('addRowBtn').addEventListener('click', ()=>{
+  snapshot();
+  rows.push(newRow());
+  renderAll();
+  saveToStorage();
+});
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('redoBtn').addEventListener('click', redo);
+document.getElementById('bulkBiayaBtn').addEventListener('click', ()=>{
+  const val = window.prompt('Isi biaya transfer untuk SEMUA baris (angka saja, contoh: 2900):', '0');
+  if(val === null) return;
+  snapshot();
+  const num = toNumber(val);
+  rows.forEach((row, idx)=>{ row.biayaTransfer = num; row.biayaOverride = true; recomputeRow(idx); });
+  renderAll();
+  saveToStorage();
+});
+document.getElementById('resetOverrideBtn').addEventListener('click', ()=>{
+  if(!confirm('Kembalikan semua kolom PPh 21 / Biaya Transfer / Nominal Ditransfer yang pernah diedit manual ke hasil rumus otomatis?')) return;
+  snapshot();
+  rows.forEach((row, idx)=>{
+    row.pph21Override = false; row.biayaOverride = false; row.ditransferOverride = false;
+    recomputeRow(idx);
+  });
+  renderAll();
+  saveToStorage();
+});
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(!confirm('Kosongkan semua baris pada sheet ini? Data nama & rekening yang pernah diketik tetap tersimpan untuk autocomplete. Sheet lain tidak terpengaruh.')) return;
+  snapshot();
+  setRows([newRow(), newRow(), newRow(), newRow(), newRow()]);
+  renderAll();
+  saveToStorage();
+});
+defaultPersenSel.addEventListener('change', saveToStorage);
+document.getElementById('defaultBiaya').addEventListener('change', ()=>{
+  snapshot();
+  rows.forEach((_, idx)=> recomputeRow(idx));
+  renderAll();
+  saveToStorage();
+});
+
+/* ============ Data bersama untuk export ============ */
+function buildExportDataFor(sheetRows, sheetStartNo){
+  const header = COLUMNS.map(c => c.label);
+  const body = sheetRows.map((row, idx)=> [
+    sheetStartNo + idx,
+    row.nama,
+    bankLabelOf(row),
+    row.rekening || '',
+    toNumber(row.nominalKontrak),
+    toNumber(row.pph21),
+    persenValueOf(row) + '%',
+    toNumber(row.biayaTransfer),
+    toNumber(row.nominalDitransfer),
+    row.keterangan
+  ]);
+  let sumKontrak=0, sumPph=0, sumBiaya=0, sumDitransfer=0;
+  sheetRows.forEach(r=>{
+    sumKontrak += toNumber(r.nominalKontrak);
+    sumPph += toNumber(r.pph21);
+    sumBiaya += toNumber(r.biayaTransfer);
+    sumDitransfer += toNumber(r.nominalDitransfer);
+  });
+  const totalRow = ['', 'TOTAL', '', '', sumKontrak, sumPph, '', sumBiaya, sumDitransfer, ''];
+  return {header, body, totalRow};
+}
+function buildExportData(){
+  return buildExportDataFor(rows, startNo);
+}
+
+/* ============ Export Excel ============ */
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  syncActiveSheetFromGlobals();
+  const wb = XLSX.utils.book_new();
+  const usedNames = new Set();
+  sheets.forEach(s=>{
+    const {header, body, totalRow} = buildExportDataFor(s.rows, s.startNo);
+    const outData = [header, ...body, totalRow];
+    const ws = XLSX.utils.aoa_to_sheet(outData);
+    ws['!cols'] = [{wch:5},{wch:24},{wch:16},{wch:20},{wch:18},{wch:16},{wch:12},{wch:14},{wch:20},{wch:26}];
+    let sheetName = (s.name || 'Sheet').replace(/[\\\/\?\*\[\]:]/g, '').trim().slice(0, 31) || 'Sheet';
+    let base = sheetName.slice(0, 28), n = 2;
+    while(usedNames.has(sheetName)){ sheetName = base + '_' + n; n++; }
+    usedNames.add(sheetName);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+  XLSX.writeFile(wb, 'tracker_pembayaran_kontrak.xlsx');
+  const status = document.getElementById('downloadStatus');
+  status.textContent = 'Excel berhasil diunduh (' + sheets.length + ' sheet)!';
+  status.style.color = 'var(--accent)';
+});
+
+/* ============ Export PDF ============ */
+document.getElementById('downloadPdfBtn').addEventListener('click', ()=>{
+  try{
+    syncActiveSheetFromGlobals();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({orientation:'landscape', unit:'pt', format:'a4'});
+
+    sheets.forEach((s, sIdx)=>{
+      if(sIdx > 0) doc.addPage();
+      const {header, body, totalRow} = buildExportDataFor(s.rows, s.startNo);
+      const fmtBody = body.map(r => r.map((v, i) => (i===4||i===5||i===7||i===8) ? formatRp(v) : v));
+      const fmtTotal = totalRow.map((v, i) => (i===4||i===5||i===7||i===8) ? formatRp(v) : v);
+
+      doc.setFontSize(13);
+      doc.text('Tracker Pembayaran Kontrak & PPh 21 — ' + s.name, 40, 30);
+      doc.setFontSize(9);
+      doc.setTextColor(120);
+      doc.text('Diunduh: ' + new Date().toLocaleString('id-ID'), 40, 44);
+
+      doc.autoTable({
+        head: [header],
+        body: fmtBody,
+        foot: [fmtTotal],
+        showFoot: 'lastPage',
+        startY: 55,
+        styles:{ fontSize:7.5, cellPadding:4, overflow:'linebreak', valign:'middle' },
+        headStyles:{ fillColor:[135,206,235], textColor:[18,48,63], fontStyle:'bold' },
+        footStyles:{ fillColor:[135,206,235], textColor:[11,123,181], fontStyle:'bold' },
+        columnStyles:{
+          0:{cellWidth:22},
+          1:{cellWidth:75},
+          2:{cellWidth:55},
+          3:{cellWidth:62},
+          4:{cellWidth:68, halign:'right'},
+          5:{cellWidth:62, halign:'right'},
+          6:{cellWidth:38, halign:'center'},
+          7:{cellWidth:52, halign:'right'},
+          8:{cellWidth:68, halign:'right'},
+          9:{cellWidth:230}
+        }
+      });
+    });
+
+    doc.save('tracker_pembayaran_kontrak.pdf');
+    const status = document.getElementById('downloadStatus');
+    status.textContent = 'PDF berhasil diunduh (' + sheets.length + ' sheet)!';
+    status.style.color = 'var(--accent)';
+  }catch(err){
+    alert('Gagal membuat PDF. Pastikan koneksi internet aktif (library PDF dimuat dari CDN saat halaman dibuka).');
+  }
+});
+
+/* ============ Inisialisasi ============ */
+loadColWidths();
+renderHead();
+renderColGroup();
+loadFromStorage();
+renderSheetTabs();
+renderAll();
+updateUndoRedoButtons();
+
+let winResizeTimer = null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(winResizeTimer);
+  winResizeTimer = setTimeout(()=> autosizeAllIn(gridBody), 150);
+});
+</script>
+</body>
+</html>
