@@ -68,15 +68,19 @@
     letter-spacing:.4px;padding:10px 8px;position:sticky;top:0;z-index:2;text-align:left;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
   }
+  /* Kolom No. menempel di kiri agar tidak tertutup saat tabel digeser ke samping */
+  td.rownum{position:sticky;left:0;z-index:3;box-shadow:inset -1px 0 0 var(--line);}
+  thead th:first-child{left:0;z-index:4;box-shadow:inset -1px 0 0 #5fb4d8;}
   .colResizer{
-    position:absolute;top:0;right:-4px;bottom:0;width:8px;cursor:col-resize;z-index:5;
+    position:absolute;top:0;right:0;bottom:0;width:10px;cursor:col-resize;z-index:5;
+    border-right:3px solid rgba(10,58,82,.35);touch-action:none;
   }
-  .colResizer:hover, .colResizer.active{background:rgba(135,206,235,.6);}
+  .colResizer:hover, .colResizer.active{background:rgba(10,58,82,.25);border-right-color:#0b7bb5;}
   body.colResizing{user-select:none;cursor:col-resize;}
-  td.rownum{background:#87CEEB;color:var(--muted);text-align:center;font-size:12px;width:42px;user-select:none;vertical-align:middle;}
+  td.rownum{background:#87CEEB;color:var(--muted);text-align:center;font-size:12px;width:64px;min-width:64px;user-select:none;vertical-align:middle;padding:0 6px;}
   .rownumInput{
     width:100%;background:transparent;border:none;color:var(--accent-2);
-    text-align:center;font-size:12px;padding:8px 2px;font-family:inherit;font-weight:600;
+    text-align:center;font-size:12px;padding:8px 4px;font-family:inherit;font-weight:600;
   }
   .rownumInput:focus{outline:1px solid var(--accent);background:#d4ecf8;color:var(--text);}
   td input, td select{
@@ -212,6 +216,14 @@
     <button class="btn-primary" id="downloadPdfBtn" style="padding:11px 22px;border-radius:8px;font-size:14px;cursor:pointer;margin-left:8px;">⬇ Unduh sebagai PDF</button>
     <span id="downloadStatus"></span>
   </div>
+
+  <div class="panel">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">Cadangkan atau pindahkan data antar perangkat/browser:</div>
+    <button class="btn-primary" id="exportDataBtn" style="padding:11px 22px;border-radius:8px;font-size:14px;cursor:pointer;">⬇ Export Data (.json)</button>
+    <button class="btn-primary" id="importDataBtn" style="padding:11px 22px;border-radius:8px;font-size:14px;cursor:pointer;margin-left:8px;">⬆ Import Data (.json / .xlsx)</button>
+    <input type="file" id="importFileInput" accept=".json,.xlsx,.xls,application/json" style="display:none;">
+    <span id="importStatus" style="margin-left:10px;font-size:13px;color:var(--muted);"></span>
+  </div>
 </div>
 
 <div class="autocomplete-box" id="autocompleteBox"></div>
@@ -224,7 +236,7 @@ const KNOWN_REK_KEY = 'kppnTracker_knownRekenings';
 const MAX_HISTORY = 80;
 const COL_WIDTHS_KEY = 'kppnTracker_colWidths';
 const DEFAULT_COL_WIDTHS = {
-  no:42, nama:170, bank:120, rekening:170, nominalKontrak:160, pph21:150,
+  no:64, nama:170, bank:120, rekening:170, nominalKontrak:160, pph21:150,
   persen:120, biayaTransfer:130, nominalDitransfer:180, keterangan:220, action:34
 };
 let colWidths = Object.assign({}, DEFAULT_COL_WIDTHS);
@@ -232,7 +244,7 @@ const PERSEN_OPTIONS = [0,1,1.5,2,2.5,3,4,5,6,7.5,10,15,20];
 const BANK_OPTIONS = ['Bank Jatim','BRI','BNI','BCA','Mandiri','BSI','BTN','CIMB Niaga','Danamon','Permata'];
 
 const COLUMNS = [
-  {key:'no', label:'No.', width:'42px'},
+  {key:'no', label:'No.', width:'64px'},
   {key:'nama', label:'N A M A'},
   {key:'bank', label:'NAMA BANK'},
   {key:'rekening', label:'NO. REKENING'},
@@ -486,6 +498,7 @@ function loadColWidths(){
   let saved = {};
   try{ saved = JSON.parse(localStorage.getItem(COL_WIDTHS_KEY) || '{}'); }catch(e){ saved = {}; }
   colWidths = Object.assign({}, DEFAULT_COL_WIDTHS, saved);
+  if(!colWidths.no || colWidths.no < 64) colWidths.no = 64; // kolom No. minimal 64px agar angka tidak tertutup
 }
 function saveColWidths(){
   try{ localStorage.setItem(COL_WIDTHS_KEY, JSON.stringify(colWidths)); }catch(e){ /* abaikan */ }
@@ -511,7 +524,7 @@ headRow.addEventListener('mousedown', e=>{
 document.addEventListener('mousemove', e=>{
   if(!colResizing) return;
   const delta = e.clientX - colResizing.startX;
-  const newWidth = Math.max(36, Math.round(colResizing.startWidth + delta));
+  const newWidth = Math.max(colResizing.key === 'no' ? 64 : 36, Math.round(colResizing.startWidth + delta));
   const col = document.querySelector(`#colGroup col[data-colkey="${colResizing.key}"]`);
   if(col) col.style.width = newWidth + 'px';
 });
@@ -990,9 +1003,21 @@ document.addEventListener('mousedown', e=>{
 });
 
 /* ============ Event delegation ============ */
+let preEditSnap = null, preEditPushed = false;
+gridBody.addEventListener('focusin', e=>{
+  preEditSnap = JSON.stringify(rows);
+  preEditPushed = false;
+});
 gridBody.addEventListener('input', e=>{
   const t = e.target;
   const field = t.dataset.field;
+  if(!preEditPushed && preEditSnap && ['nama','rekening','keterangan','bankCustom','persenCustom'].includes(field)){
+    history.push(preEditSnap);
+    if(history.length > MAX_HISTORY) history.shift();
+    redoHistory = [];
+    preEditPushed = true;
+    updateUndoRedoButtons();
+  }
   if(field === 'startNo'){
     startNo = toNumber(t.value);
     updateRowNumbers();
@@ -1072,14 +1097,12 @@ gridBody.addEventListener('focusout', e=>{
   if(field === 'rekening'){ rememberValue(knownRekenings, KNOWN_REK_KEY, t.value); saveToStorage(); return; }
   if(field === 'keterangan'){ saveToStorage(); return; }
   if(field === 'bankCustom'){
-    snapshot();
     recomputeRow(idx);
     renderRow(idx);
     saveToStorage();
     return;
   }
   if(field === 'persenCustom'){
-    snapshot();
     recomputeRow(idx);
     renderRow(idx);
     saveToStorage();
@@ -1282,6 +1305,154 @@ document.getElementById('downloadPdfBtn').addEventListener('click', ()=>{
     alert('Gagal membuat PDF. Pastikan koneksi internet aktif (library PDF dimuat dari CDN saat halaman dibuka).');
   }
 });
+
+/* ============ Shortcut Ctrl+Z / Ctrl+Y ============ */
+document.addEventListener('keydown', e=>{
+  if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k !== 'z' && k !== 'y') return;
+  const t = e.target;
+  // jangan ganggu kolom input di luar tabel (mis. persentase default / biaya transfer)
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') && !gridBody.contains(t)) return;
+  e.preventDefault();
+  if(document.activeElement && gridBody.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();
+  if(k === 'y' || (k === 'z' && e.shiftKey)) redo(); else undo();
+});
+
+/* ============ Export / Import Data ============ */
+function setImportStatus(msg, ok){
+  const el = document.getElementById('importStatus');
+  el.textContent = msg;
+  el.style.color = ok === false ? 'var(--danger)' : 'var(--muted)';
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.textContent = ''; }, 6000);
+}
+document.getElementById('exportDataBtn').addEventListener('click', ()=>{
+  syncActiveSheetFromGlobals();
+  const payload = {
+    app: 'kppnTracker', version: 1, exportedAt: new Date().toISOString(),
+    sheets: sheets.map(s => ({ id: s.id, name: s.name, rows: s.rows, startNo: s.startNo })),
+    activeSheetId,
+    defaultPersen: document.getElementById('defaultPersen').value,
+    defaultBiaya: document.getElementById('defaultBiaya').value,
+    knownNames, knownRekenings
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'data_tracker_' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 1000);
+  setImportStatus('✓ Data berhasil diexport', true);
+});
+document.getElementById('importDataBtn').addEventListener('click', ()=>{
+  document.getElementById('importFileInput').click();
+});
+document.getElementById('importFileInput').addEventListener('change', e=>{
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  const isExcel = /\.xlsx?$/i.test(file.name);
+  const reader = new FileReader();
+  reader.onerror = ()=> setImportStatus('Gagal membaca file.', false);
+  reader.onload = ()=>{
+    try{
+      if(isExcel) importFromExcel(reader.result, file.name);
+      else importFromJson(reader.result, file.name);
+    }catch(err){
+      setImportStatus('Import gagal: ' + (err && err.message ? err.message : 'format file tidak dikenali'), false);
+    }
+  };
+  if(isExcel) reader.readAsArrayBuffer(file); else reader.readAsText(file);
+});
+
+function applyImportedSheets(newSheets, mode, extra){
+  if(!newSheets.length) throw new Error('tidak ada data yang bisa diimport');
+  syncActiveSheetFromGlobals();
+  const replaceAll = mode === 'replace';
+  if(replaceAll){
+    sheets = newSheets;
+  } else {
+    sheets = sheets.concat(newSheets);
+  }
+  activeSheetId = newSheets[0].id;
+  loadGlobalsFromSheet(getActiveSheet());
+  if(extra){
+    if(extra.defaultPersen !== undefined) document.getElementById('defaultPersen').value = extra.defaultPersen;
+    if(extra.defaultBiaya !== undefined) document.getElementById('defaultBiaya').value = extra.defaultBiaya;
+    if(Array.isArray(extra.knownNames)) extra.knownNames.forEach(n => rememberValue(knownNames, KNOWN_NAMES_KEY, n));
+    if(Array.isArray(extra.knownRekenings)) extra.knownRekenings.forEach(n => rememberValue(knownRekenings, KNOWN_REK_KEY, n));
+  }
+  renderSheetTabs();
+  renderAll();
+  updateUndoRedoButtons();
+  saveToStorage();
+}
+function askImportMode(){
+  return confirm('Tekan OK untuk MENGGANTI semua data yang ada dengan data import.\nTekan Batal untuk MENAMBAHKAN sebagai sheet baru (data lama tetap aman).')
+    ? 'replace' : 'append';
+}
+function importFromJson(text, fileName){
+  const data = JSON.parse(text);
+  if(!data || !Array.isArray(data.sheets) || !data.sheets.length) throw new Error('bukan file export Tracker yang valid');
+  const mode = askImportMode();
+  const stamp = Date.now().toString(36);
+  const newSheets = data.sheets.map((sh, i)=> ({
+    id: (mode === 'replace' && sh.id) ? sh.id : ('imp' + stamp + '_' + i),
+    name: sh.name || ('Sheet ' + (i+1)),
+    rows: (Array.isArray(sh.rows) && sh.rows.length) ? sh.rows : [newRow(), newRow(), newRow(), newRow(), newRow()],
+    startNo: sh.startNo !== undefined ? (toNumber(sh.startNo) || 1) : 1,
+    history: [], redoHistory: []
+  }));
+  applyImportedSheets(newSheets, mode, data);
+  setImportStatus('✓ ' + newSheets.length + ' sheet berhasil diimport dari ' + fileName, true);
+}
+function importFromExcel(buffer, fileName){
+  const wb = XLSX.read(buffer, {type:'array'});
+  const stamp = Date.now().toString(36);
+  const newSheets = [];
+  wb.SheetNames.forEach((name, i)=>{
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, defval:''});
+    // buang baris header (baris pertama) & baris TOTAL / kosong
+    const body = aoa.slice(1).filter(r => {
+      const nama = String(r[1] == null ? '' : r[1]).trim().toUpperCase();
+      if(nama === 'TOTAL') return false;
+      return r.some((c, ci) => ci > 0 && String(c).trim() !== '');
+    });
+    if(!body.length) return;
+    const rowsNew = body.map(r => {
+      const row = newRow();
+      row.nama = String(r[1] == null ? '' : r[1]);
+      const bank = String(r[2] == null ? '' : r[2]).trim();
+      if(BANK_OPTIONS.includes(bank)) row.bank = bank;
+      else if(bank){ row.bank = 'custom'; row.bankCustom = bank; }
+      row.rekening = String(r[3] == null ? '' : r[3]);
+      row.nominalKontrak = toNumber(r[4]);
+      const pct = parseFloat(String(r[6]).replace('%','').replace(',','.'));
+      if(!isNaN(pct)){
+        if(PERSEN_OPTIONS.includes(pct)) row.persen = String(pct);
+        else { row.persen = 'custom'; row.persenCustom = String(pct); }
+      }
+      row.keterangan = String(r[9] == null ? '' : r[9]);
+      return row;
+    });
+    const first = parseInt(body[0][0], 10);
+    newSheets.push({
+      id: 'imp' + stamp + '_' + i, name: name, rows: rowsNew,
+      startNo: isNaN(first) ? 1 : first, history: [], redoHistory: []
+    });
+  });
+  if(!newSheets.length) throw new Error('tidak ada baris data pada file Excel');
+  const mode = askImportMode();
+  applyImportedSheets(newSheets, mode, null);
+  // hitung ulang rumus tiap baris pada sheet yang baru masuk
+  newSheets.forEach(sh => {
+    if(sh.id === activeSheetId){ rows.forEach((_, idx)=> recomputeRow(idx)); }
+  });
+  renderAll();
+  saveToStorage();
+  setImportStatus('✓ ' + newSheets.length + ' sheet berhasil diimport dari ' + fileName + ' (rumus dihitung ulang)', true);
+}
 
 /* ============ Inisialisasi ============ */
 loadColWidths();
