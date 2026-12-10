@@ -955,6 +955,11 @@
     const rows = hasHeader ? pendingImportRows.slice(1) : pendingImportRows;
     let added = 0;
     let skipped = 0;
+    let duplicates = 0;
+
+    // Kumpulan nomor rekening yang sudah ada (spasi & tanda hubung diabaikan)
+    const normRek = v => String(v || "").toLowerCase().replace(/[\s\-.]/g, "");
+    const existingRek = new Set(data.map(d => normRek(d.rekening)).filter(Boolean));
 
     rows.forEach(r => {
       const nama = String(r[namaIdx] ?? "").trim();
@@ -969,6 +974,14 @@
         return;
       }
 
+      // Nomor rekening sudah ada (di data lama atau baris import sebelumnya) -> otomatis dilewati
+      const key = normRek(rekening);
+      if(existingRek.has(key)){
+        duplicates++;
+        return;
+      }
+      existingRek.add(key);
+
       data.push({ id: nextId++, nama, rekening, bank });
       added++;
     });
@@ -980,6 +993,7 @@
     const infoBox = document.getElementById("importInfo");
     infoBox.style.display = "block";
     infoBox.innerHTML = `✅ Import selesai: <b>${added}</b> data berhasil ditambahkan` +
+      (duplicates > 0 ? `, <b>${duplicates}</b> data otomatis dihapus karena No. Rekening sudah ada (duplikat)` : "") +
       (skipped > 0 ? `, <b>${skipped}</b> baris dilewati karena ada kolom kosong.` : ".");
   }
 
