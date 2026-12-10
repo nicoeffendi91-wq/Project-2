@@ -78,6 +78,7 @@
     box-shadow:0 1px 0 var(--sky-200);
     white-space:nowrap;
   }
+  button:disabled{opacity:.45; cursor:not-allowed;}
   label{
     display:block;
     font-size:12px;
@@ -403,7 +404,7 @@
   </div>
 
   <div class="sticky-panel">
-    <div class="card" style="margin-bottom:14px; padding:14px 16px;">
+    <div class="card" id="formCard" style="display:none; margin-bottom:14px; padding:14px 16px;">
       <div class="form-grid">
         <div class="c3">
           <label>Nama Rekanan</label>
@@ -444,8 +445,8 @@
           <input type="text" id="inputNpwp" placeholder="Nomor NPWP" autocomplete="off">
         </div>
         <div class="form-actions">
-          <button class="btn-primary" id="btnSave" onclick="saveData()">+ Tambah</button>
-          <button class="btn-cancel" id="btnCancel" onclick="cancelEdit()" style="display:none;">Batal</button>
+          <button class="btn-primary" id="btnSave" onclick="saveData()">✔ Simpan</button>
+          <button class="btn-cancel" id="btnCancel" onclick="closeForm()">Tutup</button>
         </div>
       </div>
     </div>
@@ -458,6 +459,9 @@
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <span class="count-info" id="countInfo"></span>
+          <button class="btn-primary" id="btnShowForm" onclick="toggleForm()">+ Tambah</button>
+          <button class="btn-fill" id="btnUndo" onclick="undo()" disabled>↩ Urungkan</button>
+          <button class="btn-fill" id="btnRedo" onclick="redo()" disabled>↪ Ulangi</button>
           <button class="btn-group" id="btnGroup" onclick="toggleGroup()">🗂️ Kelompokkan</button>
           <button class="btn-sort" id="btnSort" onclick="toggleSort()">🕒 Terbaru</button>
           <button class="btn-fill" onclick="fillAllBidang()" title="Isi bidang yang masih kosong berdasarkan nama">✨ Isi Bidang Otomatis</button>
@@ -519,6 +523,12 @@
   let selectedIds = new Set();
   let anchorId = null;   // baris acuan untuk shift+klik / shift+panah
   let focusedId = null;  // baris yang sedang "difokus" via keyboard
+  // ===== UNDO / REDO =====
+  const HISTORY_KEY = "data-rekanan-history";
+  const MAX_HISTORY = 30;
+  let undoStack = [];
+  let redoStack = [];
+
   let extraRef = {}; // referensi bidang hasil Import Bidang (tersimpan di browser)
   let bidangManual = false; // true jika pengguna mengetik bidang sendiri (auto-isi dimatikan)
 
@@ -596,6 +606,15 @@
     });
 
     if(needsSave){ try{ await persistData(); } catch(e){ /* abaikan */ } }
+    try{
+      const h = await backendGet(HISTORY_KEY);
+      if(h && h.value){
+        const p = JSON.parse(h.value);
+        undoStack = Array.isArray(p.undo) ? p.undo : [];
+        redoStack = Array.isArray(p.redo) ? p.redo : [];
+      }
+    } catch(e){ /* belum ada riwayat */ }
+    updateUndoButtons();
     refreshBidangList();
     renderTable();
   }
@@ -639,6 +658,92 @@
     return m;
   })();
 
+  function rebuildRefMap(){
+    REF_MAP.clear();
+    Object.keys(BIDANG_REF).forEach(k => REF_MAP.set(normName(k), BIDANG_REF[k]));
+    Object.keys(extraRef).forEach(k => REF_MAP.set(k, extraRef[k]));
+  }
+
+  function snapshot(){
+    return JSON.stringify({ data, nextId, extraRef });
+  }
+
+  async function persistHistory(){
+    const write = () => backendSet(HISTORY_KEY, JSON.stringify({ undo: undoStack, redo: redoStack }));
+    try{ await write(); }
+    catch(e){
+      // Penyimpanan penuh: kurangi riwayat lalu coba sekali lagi
+      undoStack = undoStack.slice(-5);
+      redoStack = redoStack.slice(-5);
+      try{ await write(); } catch(e2){ /* abaikan */ }
+    }
+  }
+
+  function updateUndoButtons(){
+    const u = document.getElementById("btnUndo"), r = document.getElementById("btnRedo");
+    if(!u || !r) return;
+    u.disabled = undoStack.length === 0;
+    r.disabled = redoStack.length === 0;
+    u.title = `Urungkan (Ctrl+Z) — ${undoStack.length} langkah tersedia`;
+    r.title = `Ulangi (Ctrl+Y) — ${redoStack.length} langkah tersedia`;
+  }
+
+  // Panggil SEBELUM data diubah
+  function pushUndo(){
+    undoStack.push(snapshot());
+    if(undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack = [];
+    updateUndoButtons();
+    persistHistory();
+  }
+
+  function restoreSnapshot(s){
+    const obj = JSON.parse(s);
+    data = Array.isArray(obj.data) ? obj.data : [];
+    nextId = typeof obj.nextId === "number" ? obj.nextId : (data.reduce((m, d) => Math.max(m, d.id), 0) + 1);
+    extraRef = obj.extraRef && typeof obj.extraRef === "object" ? obj.extraRef : {};
+    rebuildRefMap();
+    if(editingId !== null) cancelEdit();
+    selectedIds.clear();
+    anchorId = null;
+    focusedId = null;
+    refreshBidangList();
+    renderTable();
+    persistData();
+    persistHistory();
+    updateUndoButtons();
+  }
+
+  function undo(){
+    if(undoStack.length === 0) return;
+    redoStack.push(snapshot());
+    restoreSnapshot(undoStack.pop());
+    document.getElementById("importInfo").style.display = "none";
+    setSaveStatus("↩ Perubahan terakhir dibatalkan.", false);
+  }
+
+  function redo(){
+    if(redoStack.length === 0) return;
+    undoStack.push(snapshot());
+    restoreSnapshot(redoStack.pop());
+    document.getElementById("importInfo").style.display = "none";
+    setSaveStatus("↪ Perubahan diulangi.", false);
+  }
+
+  // Ctrl+Z = urungkan, Ctrl+Y atau Ctrl+Shift+Z = ulangi.
+  // Saat sedang mengetik di kolom teks, Ctrl+Z tetap berlaku untuk teksnya sendiri.
+  document.addEventListener("keydown", function(e){
+    if(!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if(k !== "z" && k !== "y") return;
+    if(document.getElementById("mappingOverlay")) return;
+    const a = document.activeElement;
+    const typing = a && ((a.tagName === "INPUT" && a.type !== "checkbox") || a.tagName === "TEXTAREA" || a.tagName === "SELECT");
+    if(typing) return;
+    e.preventDefault();
+    if(k === "y" || (k === "z" && e.shiftKey)) redo(); else undo();
+  });
+
   function lookupBidang(nama, excludeId){
     const key = normName(nama);
     if(!key) return "";
@@ -672,6 +777,7 @@
   }
 
   function fillAllBidang(){
+    pushUndo();
     let filled = 0;
     data.forEach(d => {
       if(!d.bidang){
@@ -679,6 +785,7 @@
         if(f){ d.bidang = f; filled++; }
       }
     });
+    if(filled === 0){ undoStack.pop(); updateUndoButtons(); }
     const empty = data.filter(d => !d.bidang).length;
     refreshBidangList();
     renderTable();
@@ -967,6 +1074,7 @@
   function deleteSelected(){
     if(selectedIds.size === 0) return;
     if(!confirm(`Yakin ingin menghapus ${selectedIds.size} data yang dipilih?`)) return;
+    pushUndo();
     data = data.filter(d => !selectedIds.has(d.id));
     if(editingId !== null && selectedIds.has(editingId)) cancelEdit();
     selectedIds.clear();
@@ -1001,6 +1109,7 @@
     // Bidang kosong -> coba isi otomatis dari nama
     if(!bidang) bidang = lookupBidang(nama, editingId);
 
+    pushUndo();
     if(editingId !== null){
       const row = data.find(d => d.id === editingId);
       row.nama = nama;
@@ -1012,10 +1121,11 @@
       row.gol = gol;
       row.nik = nik;
       row.npwp = npwp;
-      cancelEdit();
+      closeForm();
     } else {
       data.push({ id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol, nik, npwp });
       clearInputs();
+      document.getElementById("inputNama").focus();
     }
 
     refreshBidangList();
@@ -1038,16 +1148,34 @@
     document.getElementById("inputNpwp").value = row.npwp || "";
     bidangManual = !!row.bidang;
     document.getElementById("bidangHint").textContent = "";
-    document.getElementById("btnSave").textContent = "💾 Simpan";
-    document.getElementById("btnCancel").style.display = "inline-block";
+    document.getElementById("btnSave").textContent = "💾 Simpan Perubahan";
+    document.getElementById("btnCancel").textContent = "Batal";
+    showForm();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showForm(){
+    document.getElementById("formCard").style.display = "block";
+    document.getElementById("btnShowForm").textContent = "✕ Tutup Form";
+    document.getElementById("inputNama").focus();
+  }
+
+  function closeForm(){
+    cancelEdit();
+    document.getElementById("formCard").style.display = "none";
+    document.getElementById("btnShowForm").textContent = "+ Tambah";
+  }
+
+  function toggleForm(){
+    const open = document.getElementById("formCard").style.display === "block";
+    if(open) closeForm(); else showForm();
   }
 
   function cancelEdit(){
     editingId = null;
     clearInputs();
-    document.getElementById("btnSave").textContent = "+ Tambah";
-    document.getElementById("btnCancel").style.display = "none";
+    document.getElementById("btnSave").textContent = "✔ Simpan";
+    document.getElementById("btnCancel").textContent = "Tutup";
   }
 
   function clearInputs(){
@@ -1066,6 +1194,7 @@
 
   function deleteRow(id){
     if(!confirm("Yakin ingin menghapus data ini?")) return;
+    pushUndo();
     data = data.filter(d => d.id !== id);
     selectedIds.delete(id);
     if(editingId === id) cancelEdit();
@@ -1278,6 +1407,7 @@
     }
 
     // Gabungkan baris dari semua file
+    pushUndo();
     let rows = [];
     pendingImportRows.forEach(sheet => { rows = rows.concat(hasHeader ? sheet.slice(1) : sheet); });
 
