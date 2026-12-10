@@ -1088,6 +1088,7 @@ function gambarRincian(rows,wrap){
       el("td",{}, el("span",{class:"kode"},S(r[F.BID])===TANPA?"—":S(r[F.BID]))," ",namaBidang(S(r[F.BID]))),
       el("td",{},S(r[F.NSUB]),el("div",{class:"kode"},S(r[F.KSUB]))),
       el("td",{},S(r[F.NREK]),el("div",{class:"kode"},S(r[F.KREK]))),
+      el("td",{class:"ket",style:"min-width:320px;max-width:480px;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.45"},r[F.KET]||"\u2014"),
       el("td",{class:"r num"},rp(r[F.NILAI])),
       el("td",{class:"r",style:"white-space:nowrap"},
         el("button",{class:"btn sm ghost",onclick:()=>bukaEditBaris(r),title:"Ubah isi baris ini"},"Edit"),
@@ -1097,7 +1098,7 @@ function gambarRincian(rows,wrap){
   }
   wrap.appendChild(el("table",{},
     el("thead",{},el("tr",{},el("th",{},"Tanggal"),el("th",{},"Bulan"),el("th",{},"Nomor dokumen"),el("th",{},"Jenis"),
-      el("th",{},"Bidang"),el("th",{},"Sub kegiatan"),el("th",{},"Rekening"),el("th",{class:"r"},"Nilai"),el("th",{class:"r"},"Tindakan"))),
+      el("th",{},"Bidang"),el("th",{},"Sub kegiatan"),el("th",{},"Rekening"),el("th",{},"Keterangan"),el("th",{class:"r"},"Nilai"),el("th",{class:"r"},"Tindakan"))),
     tb));
   if(urut.length>batas) wrap.appendChild(el("div",{class:"note info",style:"margin:12px"},
     "Menampilkan "+batas.toLocaleString("id-ID")+" dari "+urut.length.toLocaleString("id-ID")+" baris. Persempit dengan saringan atau pencarian untuk mengedit baris lain, atau Unduh Excel untuk melihat seluruhnya."));
