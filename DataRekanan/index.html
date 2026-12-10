@@ -959,8 +959,8 @@
     const nip = document.getElementById("inputNip").value.trim();
     const gol = document.getElementById("inputGol").value.trim();
 
-    if(!nama || !rekening || !bank){
-      alert("Mohon lengkapi Nama Rekanan, No. Rekening, dan Nama Bank.");
+    if(!nama){
+      alert("Nama Rekanan wajib diisi.");
       return;
     }
 
@@ -1191,7 +1191,7 @@
     document.getElementById("rowMatch").style.display = mode === "update" ? "flex" : "none";
     document.getElementById("modeHint").textContent = mode === "update"
       ? "Mode ini tidak menambah baris baru. Baris di file yang tidak ketemu di data akan dilewati. Kolom Bank boleh dikosongkan."
-      : "Wajib ada kolom Nama, No. Rekening, dan Nama Bank untuk menambah data baru.";
+      : "Hanya kolom Nama yang wajib. No. Rekening dan Bank boleh kosong dan bisa dilengkapi nanti lewat import berikutnya.";
   }
 
   function closeMappingModal(){
@@ -1215,8 +1215,8 @@
     }
 
     // Validasi kolom yang wajib dipilih
-    if(mode === "add" && (namaIdx < 0 || rekIdx < 0 || bankIdx < 0)){
-      alert("Untuk menambah data baru, kolom Nama Rekanan, No. Rekening, dan Nama Bank wajib dipilih.");
+    if(mode === "add" && namaIdx < 0){
+      alert("Untuk menambah data baru, kolom Nama Rekanan wajib dipilih.");
       return;
     }
     if(mode === "update"){
@@ -1306,21 +1306,30 @@
       }
 
       // ===== Mode tambah =====
-      if(!nama || !rekening || !bank){
+      if(!nama){
         skipped++;
         return;
       }
 
       const key = normRek(rekening);
-      const existing = rekMap.get(key);
+      let existing = key ? (rekMap.get(key) || null) : null;
+      if(!existing){
+        const sameName = nameMap.get(normName(nama)) || [];
+        // Tanpa rekening di file: cocokkan lewat nama (hindari baris ganda).
+        // Dengan rekening baru: isi baris bernama sama yang rekeningnya masih kosong.
+        existing = !key ? (sameName[0] || null) : (sameName.find(d => !normRek(d.rekening)) || null);
+      }
       if(existing){
-        // Rekening sudah ada: lengkapi field, jangan tambah baris baru
+        // Data sudah ada: lengkapi field, jangan tambah baris baru
         let changed = false;
+        if(!existing.rekening && rekening){ existing.rekening = rekening; changed = true; }
         changed = setField(existing, "bank", bank) || changed;
         changed = setField(existing, "bidang", bidang || lookupBidang(existing.nama, existing.id)) || changed;
         changed = setField(existing, "jabatan", jabatan) || changed;
         changed = setField(existing, "nip", nip) || changed;
         changed = setField(existing, "gol", gol) || changed;
+        const ek = normRek(existing.rekening);
+        if(ek) rekMap.set(ek, existing);
         if(changed) updated++; else duplicates++;
         return;
       }
@@ -1353,7 +1362,7 @@
     msg += `<b>${updated}</b> data diperbarui`;
     if(autoFilled > 0) msg += `, <b>${autoFilled}</b> bidang terisi otomatis dari nama`;
     if(duplicates > 0) msg += `, <b>${duplicates}</b> tidak berubah (sudah terisi/sama)`;
-    if(skipped > 0) msg += `, <b>${skipped}</b> baris dilewati karena Nama/Rekening/Bank kosong`;
+    if(skipped > 0) msg += `, <b>${skipped}</b> baris dilewati karena Nama kosong`;
     if(notFound > 0) msg += `, <b>${notFound}</b> baris tidak ketemu di data (mis. ${notFoundNames.map(escapeHtml).join("; ")}${notFound > notFoundNames.length ? ", ..." : ""})`;
     infoBox.innerHTML = msg + ".";
   }
