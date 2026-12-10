@@ -54,12 +54,29 @@
   }
   .form-grid{
     display:grid;
-    grid-template-columns:repeat(4, 1fr);
+    grid-template-columns:repeat(12, 1fr);
     gap:12px;
     align-items:end;
   }
   @media (max-width:900px){
     .form-grid{grid-template-columns:1fr;}
+    .form-grid > *{grid-column:auto !important;}
+  }
+  .form-grid .c2{grid-column:span 2;}
+  .form-grid .c3{grid-column:span 3;}
+  .form-actions{display:flex; gap:8px; grid-column:span 2;}
+  .form-actions button{white-space:nowrap; padding:10px 12px;}
+  .table-wrap{
+    overflow:auto;
+    max-height:calc(100vh - var(--panel-h, 420px) - 48px);
+    min-height:260px;
+  }
+  thead th{
+    position:sticky;
+    top:0;
+    z-index:5;
+    box-shadow:0 1px 0 var(--sky-200);
+    white-space:nowrap;
   }
   label{
     display:block;
@@ -222,6 +239,7 @@
   }
   table{
     width:100%;
+    min-width:1500px;
     border-collapse:collapse;
     font-size:14px;
   }
@@ -385,39 +403,47 @@
   </div>
 
   <div class="sticky-panel">
-    <div class="card" style="margin-bottom:14px;">
+    <div class="card" style="margin-bottom:14px; padding:14px 16px;">
       <div class="form-grid">
-        <div>
+        <div class="c3">
           <label>Nama Rekanan</label>
           <input type="text" id="inputNama" placeholder="Contoh: PT Maju Jaya" oninput="onNamaInput()" autocomplete="off">
         </div>
-        <div>
+        <div class="c2">
           <label>No. Rekening</label>
           <input type="text" id="inputRekening" placeholder="Contoh: 1234567890">
         </div>
-        <div>
+        <div class="c2">
           <label>Nama Bank</label>
           <input type="text" id="inputBank" placeholder="Contoh: BCA">
         </div>
-        <div>
+        <div class="c2">
           <label>Bidang</label>
           <input type="text" id="inputBidang" list="bidangList" placeholder="Otomatis dari nama" oninput="onBidangManual()" autocomplete="off">
           <datalist id="bidangList"></datalist>
           <div class="auto-hint" id="bidangHint"></div>
         </div>
-        <div>
+        <div class="c3">
           <label>Jabatan</label>
           <input type="text" id="inputJabatan" placeholder="Contoh: Kepala Seksi" autocomplete="off">
         </div>
-        <div>
+        <div class="c3">
           <label>NIP</label>
-          <input type="text" id="inputNip" placeholder="Contoh: 198001012005011001" autocomplete="off">
+          <input type="text" id="inputNip" placeholder="198001012005011001" autocomplete="off">
         </div>
-        <div>
+        <div class="c2">
           <label>Gol</label>
           <input type="text" id="inputGol" placeholder="Contoh: III/c" autocomplete="off">
         </div>
-        <div style="display:flex; gap:8px;">
+        <div class="c2">
+          <label>NIK</label>
+          <input type="text" id="inputNik" placeholder="16 digit NIK" autocomplete="off">
+        </div>
+        <div class="c3">
+          <label>NPWP</label>
+          <input type="text" id="inputNpwp" placeholder="Nomor NPWP" autocomplete="off">
+        </div>
+        <div class="form-actions">
           <button class="btn-primary" id="btnSave" onclick="saveData()">+ Tambah</button>
           <button class="btn-cancel" id="btnCancel" onclick="cancelEdit()" style="display:none;">Batal</button>
         </div>
@@ -427,7 +453,7 @@
     <div class="card" style="margin-bottom:0;">
       <div class="toolbar">
         <div class="search-box">
-          <input type="text" id="searchInput" placeholder="🔍 Cari nama, rekening, bank, bidang, jabatan, NIP, atau gol..." oninput="renderTable()" autocomplete="off">
+          <input type="text" id="searchInput" placeholder="🔍 Cari nama, rekening, bank, bidang, jabatan, NIP, NIK, NPWP..." oninput="renderTable()" autocomplete="off">
           <button type="button" class="search-clear" id="searchClear" title="Hapus pencarian" onclick="clearSearch()">✕</button>
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -451,7 +477,7 @@
   </div>
 
   <div class="card" style="margin-top:14px;">
-    <div style="overflow-x:auto;">
+    <div class="table-wrap" id="tableWrap">
       <table>
         <thead>
           <tr>
@@ -464,6 +490,8 @@
             <th>Jabatan</th>
             <th>NIP</th>
             <th>Gol</th>
+            <th>NIK</th>
+            <th>NPWP</th>
             <th style="width:140px;">Aksi</th>
           </tr>
         </thead>
@@ -560,7 +588,7 @@
     // Data lama (sebelum ada kolom Bidang): lengkapi field & isi otomatis dari nama
     data.forEach(d => {
       if(typeof d.bidang !== "string"){ d.bidang = ""; needsSave = true; }
-      ["jabatan", "nip", "gol"].forEach(f => { if(typeof d[f] !== "string"){ d[f] = ""; needsSave = true; } });
+      ["jabatan", "nip", "gol", "nik", "npwp"].forEach(f => { if(typeof d[f] !== "string"){ d[f] = ""; needsSave = true; } });
       if(!d.bidang){
         const found = lookupBidang(d.nama, d.id);
         if(found){ d.bidang = found; needsSave = true; }
@@ -715,7 +743,9 @@
              normalize(d.bidang).includes(query) ||
              normalize(d.jabatan).includes(query) ||
              normalize(d.nip).includes(query) ||
-             normalize(d.gol).includes(query);
+             normalize(d.gol).includes(query) ||
+             normalize(d.nik).includes(query) ||
+             normalize(d.npwp).includes(query);
     });
 
     tbody.innerHTML = "";
@@ -771,7 +801,7 @@
         const info = item.count > 1
           ? `👥 Kelompok: ${escapeHtml(item.nama)} <span class="badge-dup">(${item.count} entri duplikat)</span>`
           : `Kelompok: ${escapeHtml(item.nama)}`;
-        trh.innerHTML = `<td colspan="10">${info}</td>`;
+        trh.innerHTML = `<td colspan="12">${info}</td>`;
         tbody.appendChild(trh);
         return;
       }
@@ -802,6 +832,8 @@
         <td>${highlight(row.jabatan || "", rawQuery)}</td>
         <td>${highlight(row.nip || "", rawQuery)}</td>
         <td>${highlight(row.gol || "", rawQuery)}</td>
+        <td>${highlight(row.nik || "", rawQuery)}</td>
+        <td>${highlight(row.npwp || "", rawQuery)}</td>
         <td>
           <div class="actions">
             <button class="btn-icon btn-edit" onclick="startEdit(${row.id})">Edit</button>
@@ -958,6 +990,8 @@
     const jabatan = document.getElementById("inputJabatan").value.trim();
     const nip = document.getElementById("inputNip").value.trim();
     const gol = document.getElementById("inputGol").value.trim();
+    const nik = document.getElementById("inputNik").value.trim();
+    const npwp = document.getElementById("inputNpwp").value.trim();
 
     if(!nama){
       alert("Nama Rekanan wajib diisi.");
@@ -976,9 +1010,11 @@
       row.jabatan = jabatan;
       row.nip = nip;
       row.gol = gol;
+      row.nik = nik;
+      row.npwp = npwp;
       cancelEdit();
     } else {
-      data.push({ id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol });
+      data.push({ id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol, nik, npwp });
       clearInputs();
     }
 
@@ -998,6 +1034,8 @@
     document.getElementById("inputJabatan").value = row.jabatan || "";
     document.getElementById("inputNip").value = row.nip || "";
     document.getElementById("inputGol").value = row.gol || "";
+    document.getElementById("inputNik").value = row.nik || "";
+    document.getElementById("inputNpwp").value = row.npwp || "";
     bidangManual = !!row.bidang;
     document.getElementById("bidangHint").textContent = "";
     document.getElementById("btnSave").textContent = "💾 Simpan";
@@ -1020,6 +1058,8 @@
     document.getElementById("inputJabatan").value = "";
     document.getElementById("inputNip").value = "";
     document.getElementById("inputGol").value = "";
+    document.getElementById("inputNik").value = "";
+    document.getElementById("inputNpwp").value = "";
     document.getElementById("bidangHint").textContent = "";
     bidangManual = false;
   }
@@ -1041,7 +1081,7 @@
 
     const ordered = data.slice().sort((a, b) => sortNewestFirst ? b.id - a.id : a.id - b.id);
 
-    const headers = ["Nama Rekanan", "NO REKENING", "BANK", "Bidang", "Jabatan", "NIP", "Gol"];
+    const headers = ["Nama Rekanan", "NO REKENING", "BANK", "Bidang", "Jabatan", "NIP", "Gol", "NIK", "NPWP"];
     const rows = ordered.map(row => ({
       "Nama Rekanan": row.nama,
       "NO REKENING": String(row.rekening || ""),
@@ -1049,7 +1089,9 @@
       "Bidang": row.bidang || "",
       "Jabatan": row.jabatan || "",
       "NIP": String(row.nip || ""),
-      "Gol": row.gol || ""
+      "Gol": row.gol || "",
+      "NIK": String(row.nik || ""),
+      "NPWP": String(row.npwp || "")
     }));
 
     const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
@@ -1061,7 +1103,9 @@
       { wch: 16 },
       { wch: 26 },
       { wch: 22 },
-      { wch: 8 }
+      { wch: 8 },
+      { wch: 20 },
+      { wch: 22 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -1115,6 +1159,7 @@
     const optionsOptional = `<option value="-1">(Tidak ada)</option>` + options;
 
     const find = (keywords) => headerRow.findIndex(h => keywords.some(k => normalize(String(h)).includes(k)));
+    const findWord = (re) => headerRow.findIndex(h => re.test(String(h)));
 
     const optRow = (label, id) => `
         <div class="modal-row">
@@ -1160,6 +1205,8 @@
         ${optRow("Jabatan", "mapJabatan")}
         ${optRow("NIP", "mapNip")}
         ${optRow("Gol", "mapGol")}
+        ${optRow("NIK", "mapNik")}
+        ${optRow("NPWP", "mapNpwp")}
         <p id="modeHint" style="font-size:12px; color:var(--primary-ink); margin:4px 0 10px;"></p>
         <div class="modal-row">
           <label>Baris pertama header?</label>
@@ -1183,6 +1230,8 @@
     setSel("mapJabatan", find(["jabatan"]));
     setSel("mapNip", find(["nip"]));
     setSel("mapGol", find(["gol"]));
+    setSel("mapNik", findWord(/\bnik\b/i));
+    setSel("mapNpwp", find(["npwp"]));
     onModeChange();
   }
 
@@ -1203,7 +1252,7 @@
   function confirmImport(){
     const idx = id => parseInt(document.getElementById(id).value, 10);
     const namaIdx = idx("mapNama"), rekIdx = idx("mapRekening"), bankIdx = idx("mapBank");
-    const bidangIdx = idx("mapBidang"), jabatanIdx = idx("mapJabatan"), nipIdx = idx("mapNip"), golIdx = idx("mapGol");
+    const bidangIdx = idx("mapBidang"), jabatanIdx = idx("mapJabatan"), nipIdx = idx("mapNip"), golIdx = idx("mapGol"), nikIdx = idx("mapNik"), npwpIdx = idx("mapNpwp");
     const hasHeader = document.getElementById("mapHasHeader").value === "yes";
     const mode = document.getElementById("mapMode").value;
     const matchBy = document.getElementById("mapMatch").value;
@@ -1262,8 +1311,10 @@
       const jabatan = cell(r, jabatanIdx);
       const nip = cell(r, nipIdx);
       const gol = cell(r, golIdx);
+      const nik = cell(r, nikIdx);
+      const npwp = cell(r, npwpIdx);
 
-      if(!nama && !rekening && !bank && !bidang && !jabatan && !nip && !gol) return; // baris kosong
+      if(!nama && !rekening && !bank && !bidang && !jabatan && !nip && !gol && !nik && !npwp) return; // baris kosong
 
       // Bidang dari file dijadikan referensi untuk pengisian otomatis berikutnya
       if(bidang && nama){
@@ -1299,6 +1350,8 @@
           changed = setField(row, "jabatan", jabatan) || changed;
           changed = setField(row, "nip", nip) || changed;
           changed = setField(row, "gol", gol) || changed;
+          changed = setField(row, "nik", nik) || changed;
+          changed = setField(row, "npwp", npwp) || changed;
           if(changed) changedAny = true;
         });
         if(changedAny) updated++; else duplicates++;
@@ -1328,6 +1381,8 @@
         changed = setField(existing, "jabatan", jabatan) || changed;
         changed = setField(existing, "nip", nip) || changed;
         changed = setField(existing, "gol", gol) || changed;
+        changed = setField(existing, "nik", nik) || changed;
+        changed = setField(existing, "npwp", npwp) || changed;
         const ek = normRek(existing.rekening);
         if(ek) rekMap.set(ek, existing);
         if(changed) updated++; else duplicates++;
@@ -1339,7 +1394,7 @@
         if(bidang) autoFilled++;
       }
 
-      const row = { id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol };
+      const row = { id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol, nik, npwp };
       data.push(row);
       indexRow(row);
       added++;
@@ -1366,6 +1421,15 @@
     if(notFound > 0) msg += `, <b>${notFound}</b> baris tidak ketemu di data (mis. ${notFoundNames.map(escapeHtml).join("; ")}${notFound > notFoundNames.length ? ", ..." : ""})`;
     infoBox.innerHTML = msg + ".";
   }
+
+  // Tinggi panel atas dipakai agar area tabel (judul kolom beku) pas di layar
+  function updatePanelHeight(){
+    const p = document.querySelector(".sticky-panel");
+    if(p) document.documentElement.style.setProperty("--panel-h", p.offsetHeight + "px");
+  }
+  window.addEventListener("resize", updatePanelHeight);
+  if(window.ResizeObserver){ new ResizeObserver(updatePanelHeight).observe(document.querySelector(".sticky-panel")); }
+  updatePanelHeight();
 
   document.getElementById("btnSort").classList.add("active");
   loadData();
