@@ -54,7 +54,7 @@
   }
   .form-grid{
     display:grid;
-    grid-template-columns:2fr 1.5fr 1.2fr 1.4fr auto;
+    grid-template-columns:repeat(4, 1fr);
     gap:12px;
     align-items:end;
   }
@@ -405,6 +405,18 @@
           <datalist id="bidangList"></datalist>
           <div class="auto-hint" id="bidangHint"></div>
         </div>
+        <div>
+          <label>Jabatan</label>
+          <input type="text" id="inputJabatan" placeholder="Contoh: Kepala Seksi" autocomplete="off">
+        </div>
+        <div>
+          <label>NIP</label>
+          <input type="text" id="inputNip" placeholder="Contoh: 198001012005011001" autocomplete="off">
+        </div>
+        <div>
+          <label>Gol</label>
+          <input type="text" id="inputGol" placeholder="Contoh: III/c" autocomplete="off">
+        </div>
         <div style="display:flex; gap:8px;">
           <button class="btn-primary" id="btnSave" onclick="saveData()">+ Tambah</button>
           <button class="btn-cancel" id="btnCancel" onclick="cancelEdit()" style="display:none;">Batal</button>
@@ -415,7 +427,7 @@
     <div class="card" style="margin-bottom:0;">
       <div class="toolbar">
         <div class="search-box">
-          <input type="text" id="searchInput" placeholder="🔍 Cari nama rekanan, rekening, bank, atau bidang..." oninput="renderTable()" autocomplete="off">
+          <input type="text" id="searchInput" placeholder="🔍 Cari nama, rekening, bank, bidang, jabatan, NIP, atau gol..." oninput="renderTable()" autocomplete="off">
           <button type="button" class="search-clear" id="searchClear" title="Hapus pencarian" onclick="clearSearch()">✕</button>
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -425,7 +437,7 @@
           <button class="btn-fill" onclick="fillAllBidang()" title="Isi bidang yang masih kosong berdasarkan nama">✨ Isi Bidang Otomatis</button>
           <button class="btn-bulk-delete" id="btnBulkDelete" onclick="deleteSelected()" style="display:none;">🗑️ Hapus Terpilih (<span id="selectedCount">0</span>)</button>
           <button class="btn-import" onclick="document.getElementById('excelFile').click()">📥 Import Excel</button>
-          <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleImportFile(event)">
+          <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" multiple style="display:none;" onchange="handleImportFile(event)">
           <button class="btn-export" onclick="exportExcel()">⬇️ Export Excel</button>
         </div>
       </div>
@@ -449,6 +461,9 @@
             <th>No. Rekening</th>
             <th>Nama Bank</th>
             <th>Bidang</th>
+            <th>Jabatan</th>
+            <th>NIP</th>
+            <th>Gol</th>
             <th style="width:140px;">Aksi</th>
           </tr>
         </thead>
@@ -476,13 +491,14 @@
   let selectedIds = new Set();
   let anchorId = null;   // baris acuan untuk shift+klik / shift+panah
   let focusedId = null;  // baris yang sedang "difokus" via keyboard
+  let extraRef = {}; // referensi bidang hasil Import Bidang (tersimpan di browser)
   let bidangManual = false; // true jika pengguna mengetik bidang sendiri (auto-isi dimatikan)
 
   const defaultSeedData = [
-    { id: 1, nama: "PT Maju Jaya", rekening: "1234567890", bank: "BCA", bidang: "" },
-    { id: 2, nama: "CV Sejahtera", rekening: "9876543210", bank: "BRI", bidang: "" },
-    { id: 3, nama: "PT Maju Jaya", rekening: "5555555555", bank: "BNI", bidang: "" },
-    { id: 4, nama: "PT Makmur", rekening: "1234567890", bank: "BCA", bidang: "" }
+    { id: 1, nama: "PT Maju Jaya", rekening: "1234567890", bank: "BCA", bidang: "", jabatan: "", nip: "", gol: "" },
+    { id: 2, nama: "CV Sejahtera", rekening: "9876543210", bank: "BRI", bidang: "", jabatan: "", nip: "", gol: "" },
+    { id: 3, nama: "PT Maju Jaya", rekening: "5555555555", bank: "BNI", bidang: "", jabatan: "", nip: "", gol: "" },
+    { id: 4, nama: "PT Makmur", rekening: "1234567890", bank: "BCA", bidang: "", jabatan: "", nip: "", gol: "" }
   ];
 
   function setSaveStatus(text, isError){
@@ -526,6 +542,10 @@
         const parsed = JSON.parse(result.value);
         data = Array.isArray(parsed.data) ? parsed.data : [];
         nextId = typeof parsed.nextId === "number" ? parsed.nextId : (data.reduce((m, d) => Math.max(m, d.id), 0) + 1);
+        if(parsed.refExtra && typeof parsed.refExtra === "object"){
+          extraRef = parsed.refExtra;
+          Object.keys(extraRef).forEach(k => REF_MAP.set(k, extraRef[k]));
+        }
       } else {
         data = defaultSeedData.slice();
         nextId = 5;
@@ -540,6 +560,7 @@
     // Data lama (sebelum ada kolom Bidang): lengkapi field & isi otomatis dari nama
     data.forEach(d => {
       if(typeof d.bidang !== "string"){ d.bidang = ""; needsSave = true; }
+      ["jabatan", "nip", "gol"].forEach(f => { if(typeof d[f] !== "string"){ d[f] = ""; needsSave = true; } });
       if(!d.bidang){
         const found = lookupBidang(d.nama, d.id);
         if(found){ d.bidang = found; needsSave = true; }
@@ -554,7 +575,7 @@
   async function persistData(){
     try{
       setSaveStatus("Menyimpan...", false);
-      const payload = JSON.stringify({ data, nextId });
+      const payload = JSON.stringify({ data, nextId, refExtra: extraRef });
       const result = await backendSet(STORAGE_KEY, payload);
       if(!result){
         setSaveStatus("⚠️ Gagal menyimpan data.", true);
@@ -691,7 +712,10 @@
       return normalize(d.nama).includes(query) ||
              normalize(d.rekening).includes(query) ||
              normalize(d.bank).includes(query) ||
-             normalize(d.bidang).includes(query);
+             normalize(d.bidang).includes(query) ||
+             normalize(d.jabatan).includes(query) ||
+             normalize(d.nip).includes(query) ||
+             normalize(d.gol).includes(query);
     });
 
     tbody.innerHTML = "";
@@ -747,7 +771,7 @@
         const info = item.count > 1
           ? `👥 Kelompok: ${escapeHtml(item.nama)} <span class="badge-dup">(${item.count} entri duplikat)</span>`
           : `Kelompok: ${escapeHtml(item.nama)}`;
-        trh.innerHTML = `<td colspan="7">${info}</td>`;
+        trh.innerHTML = `<td colspan="10">${info}</td>`;
         tbody.appendChild(trh);
         return;
       }
@@ -775,6 +799,9 @@
         <td class="${rekCellClass}">${highlight(row.rekening, rawQuery)}${rekBadge}</td>
         <td>${highlight(row.bank, rawQuery)}</td>
         <td>${bidangCell}</td>
+        <td>${highlight(row.jabatan || "", rawQuery)}</td>
+        <td>${highlight(row.nip || "", rawQuery)}</td>
+        <td>${highlight(row.gol || "", rawQuery)}</td>
         <td>
           <div class="actions">
             <button class="btn-icon btn-edit" onclick="startEdit(${row.id})">Edit</button>
@@ -928,6 +955,9 @@
     const rekening = document.getElementById("inputRekening").value.trim();
     const bank = document.getElementById("inputBank").value.trim();
     let bidang = document.getElementById("inputBidang").value.trim();
+    const jabatan = document.getElementById("inputJabatan").value.trim();
+    const nip = document.getElementById("inputNip").value.trim();
+    const gol = document.getElementById("inputGol").value.trim();
 
     if(!nama || !rekening || !bank){
       alert("Mohon lengkapi Nama Rekanan, No. Rekening, dan Nama Bank.");
@@ -943,9 +973,12 @@
       row.rekening = rekening;
       row.bank = bank;
       row.bidang = bidang;
+      row.jabatan = jabatan;
+      row.nip = nip;
+      row.gol = gol;
       cancelEdit();
     } else {
-      data.push({ id: nextId++, nama, rekening, bank, bidang });
+      data.push({ id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol });
       clearInputs();
     }
 
@@ -962,6 +995,9 @@
     document.getElementById("inputRekening").value = row.rekening;
     document.getElementById("inputBank").value = row.bank;
     document.getElementById("inputBidang").value = row.bidang || "";
+    document.getElementById("inputJabatan").value = row.jabatan || "";
+    document.getElementById("inputNip").value = row.nip || "";
+    document.getElementById("inputGol").value = row.gol || "";
     bidangManual = !!row.bidang;
     document.getElementById("bidangHint").textContent = "";
     document.getElementById("btnSave").textContent = "💾 Simpan";
@@ -981,6 +1017,9 @@
     document.getElementById("inputRekening").value = "";
     document.getElementById("inputBank").value = "";
     document.getElementById("inputBidang").value = "";
+    document.getElementById("inputJabatan").value = "";
+    document.getElementById("inputNip").value = "";
+    document.getElementById("inputGol").value = "";
     document.getElementById("bidangHint").textContent = "";
     bidangManual = false;
   }
@@ -1002,22 +1041,27 @@
 
     const ordered = data.slice().sort((a, b) => sortNewestFirst ? b.id - a.id : a.id - b.id);
 
-    const rows = ordered.map((row, i) => ({
-      "No": i + 1,
+    const headers = ["Nama Rekanan", "NO REKENING", "BANK", "Bidang", "Jabatan", "NIP", "Gol"];
+    const rows = ordered.map(row => ({
       "Nama Rekanan": row.nama,
-      "NO REKENING": row.rekening,
+      "NO REKENING": String(row.rekening || ""),
       "BANK": row.bank,
-      "BIDANG": row.bidang || ""
+      "Bidang": row.bidang || "",
+      "Jabatan": row.jabatan || "",
+      "NIP": String(row.nip || ""),
+      "Gol": row.gol || ""
     }));
 
-    const ws = XLSX.utils.json_to_sheet(rows, { header: ["No", "Nama Rekanan", "NO REKENING", "BANK", "BIDANG"] });
+    const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
 
     ws["!cols"] = [
-      { wch: 6 },
       { wch: 32 },
-      { wch: 18 },
       { wch: 20 },
-      { wch: 18 }
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 26 },
+      { wch: 22 },
+      { wch: 8 }
     ];
 
     const wb = XLSX.utils.book_new();
@@ -1030,33 +1074,37 @@
   let pendingImportRows = null;
 
   function handleImportFile(event){
-    const file = event.target.files[0];
-    if(!file) return;
+    const files = Array.from(event.target.files || []);
+    if(files.length === 0) return;
 
-    const reader = new FileReader();
-    reader.onload = function(e){
-      try{
-        const wb = XLSX.read(e.target.result, { type: "array" });
-        const firstSheetName = wb.SheetNames[0];
-        const sheet = wb.Sheets[firstSheetName];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+    const readOne = file => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try{
+          const wb = XLSX.read(e.target.result, { type: "array" });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          resolve(XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" }));
+        } catch(err){ reject(err); }
+      };
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(file);
+    });
 
-        if(!rows || rows.length === 0){
-          alert("File Excel kosong atau tidak terbaca.");
-          return;
-        }
-
-        pendingImportRows = rows;
-        openMappingModal(rows[0]);
-      } catch(err){
-        alert("Gagal membaca file. Pastikan formatnya .xlsx, .xls, atau .csv yang valid.");
+    Promise.all(files.map(readOne)).then(sheets => {
+      sheets = sheets.filter(s => s && s.length > 0);
+      if(sheets.length === 0){
+        alert("File Excel kosong atau tidak terbaca.");
+        return;
       }
-      event.target.value = "";
-    };
-    reader.readAsArrayBuffer(file);
+      pendingImportRows = sheets; // daftar file, masing-masing berisi array baris
+      openMappingModal(sheets[0][0], sheets.length);
+    }).catch(() => {
+      alert("Gagal membaca file. Pastikan formatnya .xlsx, .xls, atau .csv yang valid.");
+    });
+    event.target.value = "";
   }
 
-  function openMappingModal(headerRow){
+  function openMappingModal(headerRow, fileCount){
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay";
     overlay.id = "mappingOverlay";
@@ -1064,39 +1112,55 @@
     const options = headerRow.map((h, i) =>
       `<option value="${i}">${escapeHtml(String(h) || "(Kolom " + (i+1) + ")")}</option>`
     ).join("");
-    const optionsOptional = `<option value="-1">(Tidak ada, isi otomatis dari nama)</option>` + options;
+    const optionsOptional = `<option value="-1">(Tidak ada)</option>` + options;
 
-    const guess = (keywords) => {
-      const idx = headerRow.findIndex(h => keywords.some(k => normalize(String(h)).includes(k)));
-      return idx >= 0 ? idx : 0;
-    };
-    const guessNama = guess(["nama rekanan", "rekanan", "nama"]);
-    const guessRek = guess(["rekening", "no. rekening", "norek"]);
-    const guessBank = guess(["bank"]);
-    const bidangIdx = headerRow.findIndex(h => normalize(String(h)).includes("bidang"));
+    const find = (keywords) => headerRow.findIndex(h => keywords.some(k => normalize(String(h)).includes(k)));
+
+    const optRow = (label, id) => `
+        <div class="modal-row">
+          <label>${label}</label>
+          <select id="${id}">${optionsOptional}</select>
+        </div>`;
 
     overlay.innerHTML = `
       <div class="modal-box">
-        <h3>🧭 Pilih Kolom yang Sesuai</h3>
+        <h3>🧭 Import Excel</h3>
         <p style="font-size:13px; color:var(--gray); margin-top:-6px;">
-          Sistem membaca baris pertama sebagai header. Cocokkan kolom di file Excel Anda dengan field aplikasi.
+          ${fileCount > 1 ? `<b>${fileCount} file</b> digabung (dianggap berformat kolom sama dengan file pertama). ` : ""}Cocokkan kolom di file dengan field aplikasi.
         </p>
+
         <div class="modal-row">
-          <label>Nama Rekanan</label>
-          <select id="mapNama">${options}</select>
+          <label>Mode import</label>
+          <select id="mapMode" onchange="onModeChange()">
+            <option value="add" selected>Tambah data baru &amp; lengkapi yang sudah ada</option>
+            <option value="update">Hanya perbarui data yang sudah ada</option>
+          </select>
+        </div>
+        <div class="modal-row" id="rowMatch">
+          <label>Cocokkan berdasarkan</label>
+          <select id="mapMatch">
+            <option value="rek_nama" selected>No. Rekening, jika tak ketemu pakai Nama</option>
+            <option value="rek">No. Rekening saja</option>
+            <option value="nama">Nama saja</option>
+          </select>
         </div>
         <div class="modal-row">
-          <label>No. Rekening</label>
-          <select id="mapRekening">${options}</select>
+          <label>Jika kolom sudah terisi</label>
+          <select id="mapOverwrite">
+            <option value="no" selected>Biarkan (hanya isi yang kosong)</option>
+            <option value="yes">Timpa dengan data dari file</option>
+          </select>
         </div>
-        <div class="modal-row">
-          <label>Nama Bank</label>
-          <select id="mapBank">${options}</select>
-        </div>
-        <div class="modal-row">
-          <label>Bidang</label>
-          <select id="mapBidang">${optionsOptional}</select>
-        </div>
+        <hr style="border:none; border-top:1px solid var(--sky-200); margin:12px 0;">
+
+        ${optRow("Nama Rekanan", "mapNama")}
+        ${optRow("No. Rekening", "mapRekening")}
+        ${optRow("Nama Bank", "mapBank")}
+        ${optRow("Bidang", "mapBidang")}
+        ${optRow("Jabatan", "mapJabatan")}
+        ${optRow("NIP", "mapNip")}
+        ${optRow("Gol", "mapGol")}
+        <p id="modeHint" style="font-size:12px; color:var(--primary-ink); margin:4px 0 10px;"></p>
         <div class="modal-row">
           <label>Baris pertama header?</label>
           <select id="mapHasHeader">
@@ -1111,10 +1175,23 @@
       </div>
     `;
     document.body.appendChild(overlay);
-    document.getElementById("mapNama").value = guessNama;
-    document.getElementById("mapRekening").value = guessRek;
-    document.getElementById("mapBank").value = guessBank;
-    document.getElementById("mapBidang").value = bidangIdx >= 0 ? bidangIdx : -1;
+    const setSel = (id, v) => { document.getElementById(id).value = v; };
+    setSel("mapNama", find(["nama rekanan", "rekanan", "nama"]));
+    setSel("mapRekening", find(["rekening", "norek"]));
+    setSel("mapBank", find(["bank"]));
+    setSel("mapBidang", find(["bidang"]));
+    setSel("mapJabatan", find(["jabatan"]));
+    setSel("mapNip", find(["nip"]));
+    setSel("mapGol", find(["gol"]));
+    onModeChange();
+  }
+
+  function onModeChange(){
+    const mode = document.getElementById("mapMode").value;
+    document.getElementById("rowMatch").style.display = mode === "update" ? "flex" : "none";
+    document.getElementById("modeHint").textContent = mode === "update"
+      ? "Mode ini tidak menambah baris baru. Baris di file yang tidak ketemu di data akan dilewati. Kolom Bank boleh dikosongkan."
+      : "Wajib ada kolom Nama, No. Rekening, dan Nama Bank untuk menambah data baru.";
   }
 
   function closeMappingModal(){
@@ -1124,55 +1201,144 @@
   }
 
   function confirmImport(){
-    const namaIdx = parseInt(document.getElementById("mapNama").value, 10);
-    const rekIdx = parseInt(document.getElementById("mapRekening").value, 10);
-    const bankIdx = parseInt(document.getElementById("mapBank").value, 10);
-    const bidangIdx = parseInt(document.getElementById("mapBidang").value, 10);
+    const idx = id => parseInt(document.getElementById(id).value, 10);
+    const namaIdx = idx("mapNama"), rekIdx = idx("mapRekening"), bankIdx = idx("mapBank");
+    const bidangIdx = idx("mapBidang"), jabatanIdx = idx("mapJabatan"), nipIdx = idx("mapNip"), golIdx = idx("mapGol");
     const hasHeader = document.getElementById("mapHasHeader").value === "yes";
+    const mode = document.getElementById("mapMode").value;
+    const matchBy = document.getElementById("mapMatch").value;
+    const overwrite = document.getElementById("mapOverwrite").value === "yes";
 
     if(!pendingImportRows){
       closeMappingModal();
       return;
     }
 
-    const rows = hasHeader ? pendingImportRows.slice(1) : pendingImportRows;
-    let added = 0;
-    let skipped = 0;
-    let duplicates = 0;
-    let autoFilled = 0;
-
-    const normRek = v => String(v || "").toLowerCase().replace(/[\s\-.]/g, "");
-    const existingRek = new Set(data.map(d => normRek(d.rekening)).filter(Boolean));
-
-    rows.forEach(r => {
-      const nama = String(r[namaIdx] ?? "").trim();
-      const rekening = String(r[rekIdx] ?? "").trim();
-      const bank = String(r[bankIdx] ?? "").trim();
-      let bidang = bidangIdx >= 0 ? String(r[bidangIdx] ?? "").trim() : "";
-
-      if(!nama && !rekening && !bank){
+    // Validasi kolom yang wajib dipilih
+    if(mode === "add" && (namaIdx < 0 || rekIdx < 0 || bankIdx < 0)){
+      alert("Untuk menambah data baru, kolom Nama Rekanan, No. Rekening, dan Nama Bank wajib dipilih.");
+      return;
+    }
+    if(mode === "update"){
+      const needRek = matchBy === "rek" || matchBy === "rek_nama";
+      const needNama = matchBy === "nama" || matchBy === "rek_nama";
+      if((matchBy === "rek" && rekIdx < 0) || (matchBy === "nama" && namaIdx < 0) || (matchBy === "rek_nama" && rekIdx < 0 && namaIdx < 0)){
+        alert("Pilih kolom " + (matchBy === "rek" ? "No. Rekening" : matchBy === "nama" ? "Nama Rekanan" : "No. Rekening atau Nama Rekanan") + " sebagai pencocok data.");
         return;
       }
+    }
+
+    // Gabungkan baris dari semua file
+    let rows = [];
+    pendingImportRows.forEach(sheet => { rows = rows.concat(hasHeader ? sheet.slice(1) : sheet); });
+
+    let added = 0, skipped = 0, duplicates = 0, updated = 0, autoFilled = 0, notFound = 0;
+    const notFoundNames = [];
+
+    const cell = (r, i) => i >= 0 ? String(r[i] ?? "").trim() : "";
+    const normRek = v => String(v || "").toLowerCase().replace(/[\s\-.]/g, "");
+
+    const rekMap = new Map();
+    const nameMap = new Map();
+    const indexRow = d => {
+      const k = normRek(d.rekening); if(k) rekMap.set(k, d);
+      const n = normName(d.nama);
+      if(n){ if(!nameMap.has(n)) nameMap.set(n, []); nameMap.get(n).push(d); }
+    };
+    data.forEach(indexRow);
+
+    // Isi satu field; kembalikan true jika berubah
+    const setField = (row, f, v) => {
+      if(!v) return false;
+      if(!row[f] || (overwrite && row[f] !== v)){ row[f] = v; return true; }
+      return false;
+    };
+
+    rows.forEach(r => {
+      const nama = cell(r, namaIdx);
+      const rekening = cell(r, rekIdx);
+      const bank = cell(r, bankIdx);
+      let bidang = cell(r, bidangIdx);
+      const jabatan = cell(r, jabatanIdx);
+      const nip = cell(r, nipIdx);
+      const gol = cell(r, golIdx);
+
+      if(!nama && !rekening && !bank && !bidang && !jabatan && !nip && !gol) return; // baris kosong
+
+      // Bidang dari file dijadikan referensi untuk pengisian otomatis berikutnya
+      if(bidang && nama){
+        const nk = normName(nama);
+        if(nk){ extraRef[nk] = bidang; REF_MAP.set(nk, bidang); }
+      }
+
+      if(mode === "update"){
+        // Cari baris yang cocok
+        let targets = [];
+        if((matchBy === "rek" || matchBy === "rek_nama") && rekening){
+          const hit = rekMap.get(normRek(rekening));
+          if(hit) targets = [hit];
+        }
+        if(targets.length === 0 && (matchBy === "nama" || matchBy === "rek_nama") && nama){
+          targets = nameMap.get(normName(nama)) || [];
+        }
+        if(targets.length === 0){
+          notFound++;
+          if(notFoundNames.length < 5) notFoundNames.push(nama || rekening);
+          return;
+        }
+        let changedAny = false;
+        targets.forEach(row => {
+          let changed = false;
+          // Nama/Rekening ikut diperbarui hanya bila mode timpa dan tidak dipakai sebagai pencocok
+          if(overwrite){
+            if(nama && matchBy === "rek") changed = setField(row, "nama", nama) || changed;
+            if(rekening && matchBy === "nama") changed = setField(row, "rekening", rekening) || changed;
+          }
+          changed = setField(row, "bank", bank) || changed;
+          changed = setField(row, "bidang", bidang || lookupBidang(row.nama, row.id)) || changed;
+          changed = setField(row, "jabatan", jabatan) || changed;
+          changed = setField(row, "nip", nip) || changed;
+          changed = setField(row, "gol", gol) || changed;
+          if(changed) changedAny = true;
+        });
+        if(changedAny) updated++; else duplicates++;
+        return;
+      }
+
+      // ===== Mode tambah =====
       if(!nama || !rekening || !bank){
         skipped++;
         return;
       }
 
       const key = normRek(rekening);
-      if(existingRek.has(key)){
-        duplicates++;
+      const existing = rekMap.get(key);
+      if(existing){
+        // Rekening sudah ada: lengkapi field, jangan tambah baris baru
+        let changed = false;
+        changed = setField(existing, "bank", bank) || changed;
+        changed = setField(existing, "bidang", bidang || lookupBidang(existing.nama, existing.id)) || changed;
+        changed = setField(existing, "jabatan", jabatan) || changed;
+        changed = setField(existing, "nip", nip) || changed;
+        changed = setField(existing, "gol", gol) || changed;
+        if(changed) updated++; else duplicates++;
         return;
       }
-      existingRek.add(key);
 
-      // Bidang kosong di file -> cari otomatis dari nama
       if(!bidang){
         bidang = lookupBidang(nama);
         if(bidang) autoFilled++;
       }
 
-      data.push({ id: nextId++, nama, rekening, bank, bidang });
+      const row = { id: nextId++, nama, rekening, bank, bidang, jabatan, nip, gol };
+      data.push(row);
+      indexRow(row);
       added++;
+    });
+
+    // Terapkan bidang referensi baru ke data lama yang bidangnya masih kosong
+    data.forEach(d => {
+      if(!d.bidang){ const f = REF_MAP.get(normName(d.nama)); if(f){ d.bidang = f; } }
     });
 
     closeMappingModal();
@@ -1182,10 +1348,14 @@
 
     const infoBox = document.getElementById("importInfo");
     infoBox.style.display = "block";
-    infoBox.innerHTML = `✅ Import selesai: <b>${added}</b> data berhasil ditambahkan` +
-      (autoFilled > 0 ? `, <b>${autoFilled}</b> bidang terisi otomatis dari nama` : "") +
-      (duplicates > 0 ? `, <b>${duplicates}</b> data dilewati karena No. Rekening sudah ada (duplikat)` : "") +
-      (skipped > 0 ? `, <b>${skipped}</b> baris dilewati karena ada kolom kosong.` : ".");
+    let msg = `✅ Import selesai: `;
+    if(mode === "add") msg += `<b>${added}</b> data baru ditambahkan, `;
+    msg += `<b>${updated}</b> data diperbarui`;
+    if(autoFilled > 0) msg += `, <b>${autoFilled}</b> bidang terisi otomatis dari nama`;
+    if(duplicates > 0) msg += `, <b>${duplicates}</b> tidak berubah (sudah terisi/sama)`;
+    if(skipped > 0) msg += `, <b>${skipped}</b> baris dilewati karena Nama/Rekening/Bank kosong`;
+    if(notFound > 0) msg += `, <b>${notFound}</b> baris tidak ketemu di data (mis. ${notFoundNames.map(escapeHtml).join("; ")}${notFound > notFoundNames.length ? ", ..." : ""})`;
+    infoBox.innerHTML = msg + ".";
   }
 
   document.getElementById("btnSort").classList.add("active");
