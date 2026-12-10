@@ -102,8 +102,56 @@
     margin-bottom:14px;
   }
   .search-box{
-    flex:1;
+    flex:1 1 100%;
     min-width:220px;
+    position:relative;
+  }
+  .search-box input{
+    width:100%;
+    padding:16px 46px 16px 20px;
+    font-size:18px;
+    font-weight:600;
+    color:#1e3a8a;
+    background:#eff6ff;
+    border:3px solid #2563eb;
+    border-radius:12px;
+    outline:none;
+    box-shadow:0 2px 8px rgba(37,99,235,0.18);
+    transition:box-shadow .15s, background .15s, border-color .15s;
+  }
+  .search-box input::placeholder{
+    color:#60a5fa;
+    font-weight:500;
+  }
+  .search-box input:focus{
+    background:#ffffff;
+    border-color:#1d4ed8;
+    box-shadow:0 0 0 5px rgba(37,99,235,0.25), 0 4px 12px rgba(37,99,235,0.25);
+  }
+  .search-clear{
+    display:none;
+    position:absolute;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    width:28px;
+    height:28px;
+    border:none;
+    border-radius:50%;
+    background:#2563eb;
+    color:#fff;
+    font-size:14px;
+    font-weight:700;
+    line-height:1;
+    cursor:pointer;
+  }
+  .search-clear:hover{background:#1d4ed8;}
+  mark.hl{
+    background:#fde047;
+    color:#1f2937;
+    padding:0 2px;
+    border-radius:3px;
+    font-weight:700;
   }
   .legend{
     display:flex;
@@ -348,7 +396,8 @@
     <div class="card" style="margin-bottom:0;">
       <div class="toolbar">
         <div class="search-box">
-          <input type="text" id="searchInput" placeholder="🔍 Cari nama rekanan, rekening, atau bank..." oninput="renderTable()">
+          <input type="text" id="searchInput" placeholder="🔍 Cari nama rekanan, rekening, atau bank..." oninput="renderTable()" autocomplete="off">
+          <button type="button" class="search-clear" id="searchClear" title="Hapus pencarian" onclick="clearSearch()">✕</button>
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <span class="count-info" id="countInfo"></span>
@@ -506,11 +555,29 @@
     return { namaDup, rekDup };
   }
 
+  function clearSearch(){
+    const el = document.getElementById("searchInput");
+    el.value = "";
+    el.focus();
+    renderTable();
+  }
+
+  // Beri highlight kuning pada teks yang cocok dengan kata pencarian
+  function highlight(text, rawQuery){
+    const safe = escapeHtml(text);
+    const q = (rawQuery || "").trim();
+    if(!q) return safe;
+    const safeQ = escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return safe.replace(new RegExp("(" + safeQ + ")", "gi"), '<mark class="hl">$1</mark>');
+  }
+
   function renderTable(){
     const tbody = document.getElementById("tableBody");
     const emptyState = document.getElementById("emptyState");
     const countInfo = document.getElementById("countInfo");
-    const query = normalize(document.getElementById("searchInput").value);
+    const rawQuery = document.getElementById("searchInput").value;
+    const query = normalize(rawQuery);
+    document.getElementById("searchClear").style.display = query ? "block" : "none";
 
     const { namaCount, rekCount } = getDuplicateInfo();
 
@@ -603,9 +670,9 @@
       tr.innerHTML = `
         <td><input type="checkbox" class="rowCheck" data-id="${row.id}" ${isChecked} onclick="handleCheckboxClick(event, ${row.id})"></td>
         <td>${rowNumber}</td>
-        <td class="${namaCellClass}">${escapeHtml(row.nama)}${namaBadge}</td>
-        <td class="${rekCellClass}">${escapeHtml(row.rekening)}${rekBadge}</td>
-        <td>${escapeHtml(row.bank)}</td>
+        <td class="${namaCellClass}">${highlight(row.nama, rawQuery)}${namaBadge}</td>
+        <td class="${rekCellClass}">${highlight(row.rekening, rawQuery)}${rekBadge}</td>
+        <td>${highlight(row.bank, rawQuery)}</td>
         <td>
           <div class="actions">
             <button class="btn-icon btn-edit" onclick="startEdit(${row.id})">Edit</button>
