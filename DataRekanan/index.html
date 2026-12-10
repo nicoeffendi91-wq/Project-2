@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Rekanan</title>
+<style>
+  :root{
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --primary:#2563eb;
+    --primary-dark:#1d4ed8;
+    --danger:#dc2626;
+    --danger-dark:#b91c1c;
+    --gray:#6b7280;
+    --border:#e5e7eb;
+    --text:#1f2937;
+    --yellow:#fef08a;
+    --red:#fecaca;
+    --orange:#fed7aa;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding:24px;
+  }
+  .container{
+    max-width:1100px;
+    margin:0 auto;
+  }
+  h1{
+    font-size:24px;
+    margin-bottom:4px;
+  }
+  .subtitle{
+    color:var(--gray);
+    margin-bottom:20px;
+    font-size:14px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom:20px;
+  }
+  .form-grid{
+    display:grid;
+    grid-template-columns:2fr 1.5fr 1.5fr auto;
+    gap:12px;
+    align-items:end;
+  }
+  @media (max-width:700px){
+    .form-grid{grid-template-columns:1fr;}
+  }
+  label{
+    display:block;
+    font-size:12px;
+    color:var(--gray);
+    margin-bottom:4px;
+    font-weight:600;
+  }
+  input[type=text]{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:14px;
+  }
+  input[type=text]:focus{
+    outline:none;
+    border-color:var(--primary);
+    box-shadow:0 0 0 3px rgba(37,99,235,0.15);
+  }
+  button{
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    padding:10px 16px;
+    font-size:14px;
+    font-weight:600;
+  }
+  .btn-primary{
+    background:var(--primary);
+    color:#fff;
+  }
+  .btn-primary:hover{background:var(--primary-dark);}
+  .btn-cancel{
+    background:var(--border);
+    color:var(--text);
+  }
+  .btn-cancel:hover{background:#d1d5db;}
+  .toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .search-box{
+    flex:1;
+    min-width:220px;
+  }
+  .legend{
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+    font-size:12px;
+    color:var(--gray);
+    margin-bottom:14px;
+  }
+  /* ===== Freeze / sticky area: form tambah rekanan + pencarian ikut ter-freeze saat scroll ===== */
+  .sticky-panel{
+    position:sticky;
+    top:0;
+    z-index:30;
+    background:var(--bg);
+    margin:0 -24px;
+    padding:24px 24px 4px 24px;
+    box-shadow:0 6px 8px -6px rgba(0,0,0,0.12);
+  }
+  @media (max-width:700px){
+    .sticky-panel{margin:0 -16px; padding:16px 16px 4px 16px;}
+  }
+  .btn-group{
+    background:#f5f3ff;
+    color:#6d28d9;
+    padding:10px 16px;
+    border-radius:8px;
+    border:none;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-group:hover{background:#ede9fe;}
+  .btn-group.active{
+    background:#6d28d9;
+    color:#fff;
+  }
+  tr.group-header-row td{
+    background:#eef2ff;
+    color:#3730a3;
+    font-weight:700;
+    font-size:12.5px;
+    padding:8px 12px;
+    border-bottom:1px solid #e0e7ff;
+  }
+  .legend span{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .dot{
+    width:12px;
+    height:12px;
+    border-radius:3px;
+    display:inline-block;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14px;
+  }
+  th,td{
+    padding:10px 12px;
+    text-align:left;
+    border-bottom:1px solid var(--border);
+  }
+  th{
+    background:#f9fafb;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    color:var(--gray);
+  }
+  tr:hover td:not(.cell-yellow):not(.cell-red){background:#fafbfc;}
+  tr.row-focused td{box-shadow: inset 0 0 0 1.5px var(--primary);}
+  .badge-dup{
+    font-size:11px;
+    margin-left:6px;
+  }
+  .cell-yellow{background:var(--yellow) !important;}
+  .cell-red{background:var(--red) !important;}
+  .actions{
+    display:flex;
+    gap:8px;
+  }
+  .btn-icon{
+    padding:6px 10px;
+    font-size:12px;
+    border-radius:6px;
+  }
+  .btn-edit{
+    background:#eff6ff;
+    color:var(--primary);
+  }
+  .btn-edit:hover{background:#dbeafe;}
+  .btn-delete{
+    background:#fef2f2;
+    color:var(--danger);
+  }
+  .btn-delete:hover{background:#fee2e2;}
+  .btn-export{
+    background:#ecfdf5;
+    color:#047857;
+  }
+  .btn-export:hover{background:#d1fae5;}
+  .btn-import{
+    background:#eef2ff;
+    color:#4338ca;
+    padding:10px 16px;
+    border-radius:8px;
+    border:none;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-import:hover{background:#e0e7ff;}
+  .btn-sort{
+    background:#f0f9ff;
+    color:#0369a1;
+    padding:10px 16px;
+    border-radius:8px;
+    border:none;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-sort:hover{background:#e0f2fe;}
+  .btn-sort.active{
+    background:#0369a1;
+    color:#fff;
+  }
+  .btn-bulk-delete{
+    background:var(--danger);
+    color:#fff;
+    padding:10px 16px;
+    border-radius:8px;
+    border:none;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .btn-bulk-delete:hover{background:var(--danger-dark);}
+  input[type=checkbox]{
+    width:16px;
+    height:16px;
+    cursor:pointer;
+  }
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.4);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+  }
+  .modal-box{
+    background:#fff;
+    border-radius:12px;
+    padding:22px;
+    width:420px;
+    max-width:90vw;
+    max-height:85vh;
+    overflow-y:auto;
+  }
+  .modal-box h3{margin-top:0; font-size:16px;}
+  .modal-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+    font-size:13px;
+  }
+  .modal-row label{
+    width:130px;
+    flex-shrink:0;
+    margin-bottom:0;
+    font-weight:600;
+    color:var(--text);
+  }
+  .modal-row select{
+    flex:1;
+    padding:7px 8px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    font-size:13px;
+  }
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:16px;
+  }
+  .empty-state{
+    text-align:center;
+    color:var(--gray);
+    padding:40px 0;
+    font-size:14px;
+  }
+  .count-info{
+    font-size:13px;
+    color:var(--gray);
+  }
+  .notice{
+    font-size:12px;
+    color:var(--gray);
+    background:#fffbeb;
+    border:1px solid #fde68a;
+    padding:10px 14px;
+    border-radius:8px;
+    margin-bottom:16px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 Data Rekanan</h1>
+  <p class="subtitle">Kelola data nama rekanan, nomor rekening, dan bank dengan deteksi duplikat otomatis.</p>
+
+  <div class="notice" id="statusNotice">
+    💾 Data disimpan otomatis di browser ini dan akan tetap ada meski file ditutup/dibuka kembali. <span id="saveStatus" style="font-style:italic;"></span>
+  </div>
+
+  <div class="sticky-panel">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="form-grid">
+        <div>
+          <label>Nama Rekanan</label>
+          <input type="text" id="inputNama" placeholder="Contoh: PT Maju Jaya">
+        </div>
+        <div>
+          <label>No. Rekening</label>
+          <input type="text" id="inputRekening" placeholder="Contoh: 1234567890">
+        </div>
+        <div>
+          <label>Nama Bank</label>
+          <input type="text" id="inputBank" placeholder="Contoh: BCA">
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" id="btnSave" onclick="saveData()">+ Tambah</button>
+          <button class="btn-cancel" id="btnCancel" onclick="cancelEdit()" style="display:none;">Batal</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="🔍 Cari nama rekanan, rekening, atau bank..." oninput="renderTable()">
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span class="count-info" id="countInfo"></span>
+          <button class="btn-group" id="btnGroup" onclick="toggleGroup()">🗂️ Kelompokkan</button>
+          <button class="btn-sort" id="btnSort" onclick="toggleSort()">🕒 Terbaru</button>
+          <button class="btn-bulk-delete" id="btnBulkDelete" onclick="deleteSelected()" style="display:none;">🗑️ Hapus Terpilih (<span id="selectedCount">0</span>)</button>
+          <button class="btn-import" onclick="document.getElementById('excelFile').click()">📥 Import Excel</button>
+          <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleImportFile(event)">
+          <button class="btn-export" onclick="exportExcel()">⬇️ Export Excel</button>
+        </div>
+      </div>
+      <div id="importInfo" class="notice" style="display:none; margin-top:0; margin-bottom:14px;"></div>
+
+      <div class="legend">
+        <span><span class="dot" style="background:var(--yellow);"></span> 🟡 Kolom Nama Rekanan sama</span>
+        <span><span class="dot" style="background:var(--red);"></span> 🔴 Kolom No. Rekening sama</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"></th>
+            <th style="width:50px;">No.</th>
+            <th>Nama Rekanan</th>
+            <th>No. Rekening</th>
+            <th>Nama Bank</th>
+            <th style="width:140px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:block;">⏳ Memuat data...</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+  // Data dimuat dari penyimpanan persisten (window.storage) saat aplikasi dibuka,
+  // dan disimpan otomatis setiap kali ada perubahan (tambah/edit/hapus/import).
+  const STORAGE_KEY = "data-rekanan-state";
+ 
+  let data = [];
+  let nextId = 1;
+  let editingId = null;
+  let sortNewestFirst = true; // default: tampilkan data terbaru di atas
+  let groupMode = false; // jika true, baris dikelompokkan berdasarkan Nama Rekanan yang sama
+  let selectedIds = new Set();
+  let anchorId = null;   // baris acuan untuk shift+klik / shift+panah
+  let focusedId = null;  // baris yang sedang "difokus" via keyboard
+
+  const defaultSeedData = [
+    { id: 1, nama: "PT Maju Jaya", rekening: "1234567890", bank: "BCA" },
+    { id: 2, nama: "CV Sejahtera", rekening: "9876543210", bank: "BRI" },
+    { id: 3, nama: "PT Maju Jaya", rekening: "5555555555", bank: "BNI" },
+    { id: 4, nama: "PT Makmur", rekening: "1234567890", bank: "BCA" }
+  ];
+
+  function setSaveStatus(text, isError){
+    const el = document.getElementById("saveStatus");
+    if(!el) return;
+    el.textContent = text;
+    el.style.color = isError ? "#dc2626" : "#6b7280";
+    if(text && !isError){
+      setTimeout(() => { if(el.textContent === text) el.textContent = ""; }, 2000);
+    }
+  }
+
+  // Deteksi environment: jika window.storage tersedia (mis. pratinjau Claude),
+  // pakai itu. Jika tidak (dibuka sebagai file lokal / dari toolbox seperti index.html
+  // Anda), otomatis pakai localStorage browser supaya tetap tersimpan permanen.
+  const hasClaudeStorage = typeof window.storage !== "undefined"
+    && window.storage
+    && typeof window.storage.get === "function"
+    && typeof window.storage.set === "function";
+
+  async function backendGet(key){
+    if(hasClaudeStorage){
+      return await window.storage.get(key, false);
+    }
+    const raw = localStorage.getItem(key);
+    return raw !== null ? { key, value: raw, shared: false } : null;
+  }
+
+  async function backendSet(key, value){
+    if(hasClaudeStorage){
+      return await window.storage.set(key, value, false);
+    }
+    localStorage.setItem(key, value);
+    return { key, value, shared: false };
+  }
+
+  async function loadData(){
+    try{
+      const result = await backendGet(STORAGE_KEY);
+      if(result && result.value){
+        const parsed = JSON.parse(result.value);
+        data = Array.isArray(parsed.data) ? parsed.data : [];
+        nextId = typeof parsed.nextId === "number" ? parsed.nextId : (data.reduce((m, d) => Math.max(m, d.id), 0) + 1);
+      } else {
+        // Belum ada data tersimpan sebelumnya -> pakai data contoh awal
+        data = defaultSeedData.slice();
+        nextId = 5;
+        await persistData();
+      }
+    } catch(err){
+      // Key belum pernah dibuat / gagal mengambil -> mulai dengan data contoh
+      data = defaultSeedData.slice();
+      nextId = 5;
+      try{ await persistData(); } catch(e2){ /* abaikan */ }
+    }
+    renderTable();
+  }
+
+  async function persistData(){
+    try{
+      setSaveStatus("Menyimpan...", false);
+      const payload = JSON.stringify({ data, nextId });
+      const result = await backendSet(STORAGE_KEY, payload);
+      if(!result){
+        setSaveStatus("⚠️ Gagal menyimpan data.", true);
+      } else {
+        setSaveStatus("✅ Tersimpan.", false);
+      }
+    } catch(err){
+      setSaveStatus("⚠️ Gagal menyimpan data.", true);
+    }
+  }
+
+  function normalize(str){
+    return (str || "").trim().toLowerCase();
+  }
+
+  function getDuplicateInfo(){
+    const namaCount = {};
+    const rekCount = {};
+    data.forEach(d => {
+      const n = normalize(d.nama);
+      const r = normalize(d.rekening);
+      if(n) namaCount[n] = (namaCount[n] || 0) + 1;
+      if(r) rekCount[r] = (rekCount[r] || 0) + 1;
+    });
+    return { namaCount, rekCount };
+  }
+
+  function classifyRow(row, namaCount, rekCount){
+    const n = normalize(row.nama);
+    const r = normalize(row.rekening);
+    const namaDup = !!(n && namaCount[n] > 1);
+    const rekDup = !!(r && rekCount[r] > 1);
+    return { namaDup, rekDup };
+  }
+
+  function renderTable(){
+    const tbody = document.getElementById("tableBody");
+    const emptyState = document.getElementById("emptyState");
+    const countInfo = document.getElementById("countInfo");
+    const query = normalize(document.getElementById("searchInput").value);
+
+    const { namaCount, rekCount } = getDuplicateInfo();
+
+    let filtered = data.filter(d => {
+      if(!query) return true;
+      return normalize(d.nama).includes(query) ||
+             normalize(d.rekening).includes(query) ||
+             normalize(d.bank).includes(query);
+    });
+
+    tbody.innerHTML = "";
+
+    if(filtered.length === 0){
+      emptyState.textContent = data.length === 0
+        ? "Belum ada data. Tambahkan data rekanan di atas."
+        : "Tidak ada data yang cocok dengan pencarian.";
+      emptyState.style.display = "block";
+      countInfo.textContent = "";
+      updateBulkDeleteButton();
+      return;
+    }
+    emptyState.style.display = "none";
+
+    // renderItems: daftar campuran antara baris data biasa dan (jika mode kelompok aktif)
+    // baris header kelompok yang menandai awal sekelompok Nama Rekanan yang sama.
+    let renderItems;
+
+    if(groupMode){
+      // Kelompokkan berdasarkan Nama Rekanan (case-insensitive, spasi diabaikan).
+      // Di dalam satu kelompok, baris diurutkan lagi berdasarkan No. Rekening supaya
+      // entri dengan nomor rekening yang sama ikut mengelompok berdekatan.
+      const groupsMap = new Map();
+      filtered.forEach(d => {
+        const key = normalize(d.nama);
+        if(!groupsMap.has(key)) groupsMap.set(key, []);
+        groupsMap.get(key).push(d);
+      });
+
+      // Urutkan kelompok: kelompok dengan anggota terbanyak (duplikat) tampil di atas,
+      // lalu urutan alfabetis nama sebagai penyeimbang.
+      const groupKeys = Array.from(groupsMap.keys()).sort((a, b) => {
+        const diff = groupsMap.get(b).length - groupsMap.get(a).length;
+        if(diff !== 0) return diff;
+        return a.localeCompare(b);
+      });
+
+      renderItems = [];
+      groupKeys.forEach(key => {
+        const rows = groupsMap.get(key).slice().sort((a, b) => {
+          const rekA = normalize(a.rekening), rekB = normalize(b.rekening);
+          if(rekA !== rekB) return rekA.localeCompare(rekB);
+          return sortNewestFirst ? b.id - a.id : a.id - b.id;
+        });
+        renderItems.push({ __groupHeader: true, nama: rows[0].nama, count: rows.length });
+        rows.forEach(r => renderItems.push(r));
+      });
+    } else {
+      // Urutkan berdasarkan data terbaru (id terbesar = terbaru) atau urutan asli
+      renderItems = filtered.slice().sort((a, b) => {
+        return sortNewestFirst ? b.id - a.id : a.id - b.id;
+      });
+    }
+
+    let rowNumber = 0;
+    renderItems.forEach(item => {
+      if(item.__groupHeader){
+        const trh = document.createElement("tr");
+        trh.className = "group-header-row";
+        const info = item.count > 1
+          ? `👥 Kelompok: ${escapeHtml(item.nama)} <span class="badge-dup">(${item.count} entri duplikat)</span>`
+          : `Kelompok: ${escapeHtml(item.nama)}`;
+        trh.innerHTML = `<td colspan="6">${info}</td>`;
+        tbody.appendChild(trh);
+        return;
+      }
+
+      const row = item;
+      rowNumber++;
+      const { namaDup, rekDup } = classifyRow(row, namaCount, rekCount);
+      const tr = document.createElement("tr");
+
+      const namaCellClass = namaDup ? "cell-yellow" : "";
+      const rekCellClass = rekDup ? "cell-red" : "";
+      const namaBadge = namaDup ? ' <span class="badge-dup">🟡</span>' : "";
+      const rekBadge = rekDup ? ' <span class="badge-dup">🔴</span>' : "";
+
+      const isChecked = selectedIds.has(row.id) ? "checked" : "";
+      if(row.id === focusedId) tr.classList.add("row-focused");
+
+      tr.innerHTML = `
+        <td><input type="checkbox" class="rowCheck" data-id="${row.id}" ${isChecked} onclick="handleCheckboxClick(event, ${row.id})"></td>
+        <td>${rowNumber}</td>
+        <td class="${namaCellClass}">${escapeHtml(row.nama)}${namaBadge}</td>
+        <td class="${rekCellClass}">${escapeHtml(row.rekening)}${rekBadge}</td>
+        <td>${escapeHtml(row.bank)}</td>
+        <td>
+          <div class="actions">
+            <button class="btn-icon btn-edit" onclick="startEdit(${row.id})">Edit</button>
+            <button class="btn-icon btn-delete" onclick="deleteRow(${row.id})">Hapus</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const dataRows = renderItems.filter(item => !item.__groupHeader);
+
+    countInfo.textContent = `Menampilkan ${dataRows.length} dari ${data.length} data`;
+    syncCheckAllState(dataRows);
+    updateBulkDeleteButton();
+
+    // Kembalikan fokus keyboard ke checkbox baris aktif setelah render ulang,
+    // supaya navigasi panah bisa dilakukan berturut-turut.
+    if(focusedId !== null){
+      requestAnimationFrame(() => {
+        const cb = document.querySelector(`.rowCheck[data-id="${focusedId}"]`);
+        if(cb) cb.focus();
+      });
+    }
+  }
+
+  function toggleSort(){
+    sortNewestFirst = !sortNewestFirst;
+    const btn = document.getElementById("btnSort");
+    btn.textContent = sortNewestFirst ? "🕒 Terbaru" : "🕒 Terlama";
+    btn.classList.toggle("active", sortNewestFirst);
+    renderTable();
+  }
+
+  function toggleGroup(){
+    groupMode = !groupMode;
+    const btn = document.getElementById("btnGroup");
+    btn.classList.toggle("active", groupMode);
+    btn.textContent = groupMode ? "🗂️ Kelompok Aktif" : "🗂️ Kelompokkan";
+    renderTable();
+  }
+
+  function getVisibleRowIds(){
+    return Array.from(document.querySelectorAll(".rowCheck")).map(c => parseInt(c.getAttribute("data-id"), 10));
+  }
+
+  function handleCheckboxClick(event, id){
+    event.preventDefault(); // kita kelola seleksi secara manual, lalu render ulang
+
+    const visibleIds = getVisibleRowIds();
+
+    if(event.shiftKey && anchorId !== null && visibleIds.includes(anchorId)){
+      // Shift+klik: pilih rentang baris dari anchor sampai baris yang diklik
+      const startIdx = visibleIds.indexOf(anchorId);
+      const endIdx = visibleIds.indexOf(id);
+      const [from, to] = startIdx <= endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+      selectedIds.clear();
+      for(let i = from; i <= to; i++) selectedIds.add(visibleIds[i]);
+    } else if(event.ctrlKey || event.metaKey){
+      // Ctrl (atau Cmd di Mac) + klik: tambah/hapus baris ini saja, baris lain tidak berubah
+      if(selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      anchorId = id;
+    } else {
+      // Klik biasa: pilih hanya baris ini
+      selectedIds.clear();
+      selectedIds.add(id);
+      anchorId = id;
+    }
+
+    focusedId = id;
+    renderTable();
+  }
+
+  function toggleSelectAll(checkbox){
+    const visibleIds = getVisibleRowIds();
+    if(checkbox.checked){
+      visibleIds.forEach(id => selectedIds.add(id));
+    } else {
+      visibleIds.forEach(id => selectedIds.delete(id));
+    }
+    renderTable();
+  }
+
+  // Navigasi tombol panah (naik/turun) untuk memindahkan seleksi,
+  // dan Shift + panah untuk memperluas seleksi seperti Windows Explorer.
+  document.addEventListener("keydown", function(event){
+    if(event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+
+    const active = document.activeElement;
+    const isRowCheckbox = active && active.classList && active.classList.contains("rowCheck");
+    const isTypingField = active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) && !isRowCheckbox;
+    if(isTypingField) return; // jangan ganggu ketika sedang mengetik di field lain
+
+    const visibleIds = getVisibleRowIds();
+    if(visibleIds.length === 0) return;
+
+    event.preventDefault();
+
+    let currentIdx = focusedId !== null ? visibleIds.indexOf(focusedId) : -1;
+    if(currentIdx === -1){
+      currentIdx = event.key === "ArrowDown" ? -1 : 0;
+    }
+    let nextIdx = event.key === "ArrowDown" ? currentIdx + 1 : currentIdx - 1;
+    nextIdx = Math.max(0, Math.min(visibleIds.length - 1, nextIdx));
+    const nextId = visibleIds[nextIdx];
+
+    if(event.shiftKey){
+      if(anchorId === null) anchorId = focusedId !== null ? focusedId : nextId;
+      const startIdx = visibleIds.indexOf(anchorId);
+      const [from, to] = startIdx <= nextIdx ? [startIdx, nextIdx] : [nextIdx, startIdx];
+      selectedIds.clear();
+      for(let i = from; i <= to; i++) selectedIds.add(visibleIds[i]);
+    } else {
+      anchorId = nextId;
+      selectedIds.clear();
+      selectedIds.add(nextId);
+    }
+
+    focusedId = nextId;
+    renderTable();
+  });
+
+  function syncCheckAllState(filtered){
+    const checkAll = document.getElementById("checkAll");
+    if(!checkAll) return;
+    checkAll.checked = filtered.length > 0 && filtered.every(row => selectedIds.has(row.id));
+  }
+
+  function updateBulkDeleteButton(){
+    const btn = document.getElementById("btnBulkDelete");
+    const countSpan = document.getElementById("selectedCount");
+    countSpan.textContent = selectedIds.size;
+    btn.style.display = selectedIds.size > 0 ? "inline-flex" : "none";
+  }
+
+  function deleteSelected(){
+    if(selectedIds.size === 0) return;
+    if(!confirm(`Yakin ingin menghapus ${selectedIds.size} data yang dipilih?`)) return;
+    data = data.filter(d => !selectedIds.has(d.id));
+    if(editingId !== null && selectedIds.has(editingId)) cancelEdit();
+    selectedIds.clear();
+    anchorId = null;
+    focusedId = null;
+    renderTable();
+    persistData();
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function saveData(){
+    const nama = document.getElementById("inputNama").value.trim();
+    const rekening = document.getElementById("inputRekening").value.trim();
+    const bank = document.getElementById("inputBank").value.trim();
+
+    if(!nama || !rekening || !bank){
+      alert("Mohon lengkapi semua field (Nama Rekanan, No. Rekening, Nama Bank).");
+      return;
+    }
+
+    if(editingId !== null){
+      const row = data.find(d => d.id === editingId);
+      row.nama = nama;
+      row.rekening = rekening;
+      row.bank = bank;
+      cancelEdit();
+    } else {
+      data.push({ id: nextId++, nama, rekening, bank });
+      clearInputs();
+    }
+
+    renderTable();
+    persistData();
+  }
+
+  function startEdit(id){
+    const row = data.find(d => d.id === id);
+    if(!row) return;
+    editingId = id;
+    document.getElementById("inputNama").value = row.nama;
+    document.getElementById("inputRekening").value = row.rekening;
+    document.getElementById("inputBank").value = row.bank;
+    document.getElementById("btnSave").textContent = "💾 Simpan";
+    document.getElementById("btnCancel").style.display = "inline-block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit(){
+    editingId = null;
+    clearInputs();
+    document.getElementById("btnSave").textContent = "+ Tambah";
+    document.getElementById("btnCancel").style.display = "none";
+  }
+
+  function clearInputs(){
+    document.getElementById("inputNama").value = "";
+    document.getElementById("inputRekening").value = "";
+    document.getElementById("inputBank").value = "";
+  }
+
+  function deleteRow(id){
+    if(!confirm("Yakin ingin menghapus data ini?")) return;
+    data = data.filter(d => d.id !== id);
+    selectedIds.delete(id);
+    if(editingId === id) cancelEdit();
+    renderTable();
+    persistData();
+  }
+
+  function exportExcel(){
+    if(data.length === 0){
+      alert("Tidak ada data untuk diekspor.");
+      return;
+    }
+
+    // Urutkan sesuai tampilan saat ini (terbaru/terlama) agar konsisten dengan yang dilihat user
+    const ordered = data.slice().sort((a, b) => sortNewestFirst ? b.id - a.id : a.id - b.id);
+
+    const rows = ordered.map((row, i) => ({
+      "No": i + 1,
+      "Nama Rekanan": row.nama,
+      "NO REKENING": row.rekening,
+      "BANK": row.bank
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows, { header: ["No", "Nama Rekanan", "NO REKENING", "BANK"] });
+
+    // Lebar kolom otomatis biar rapi
+    ws["!cols"] = [
+      { wch: 6 },
+      { wch: 32 },
+      { wch: 18 },
+      { wch: 20 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Data Rekanan");
+
+    XLSX.writeFile(wb, "data_rekanan.xlsx");
+  }
+
+  // ===== IMPORT EXCEL =====
+  let pendingImportRows = null; // array of arrays (raw sheet rows), first row = header
+
+  function handleImportFile(event){
+    const file = event.target.files[0];
+    if(!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        const wb = XLSX.read(e.target.result, { type: "array" });
+        const firstSheetName = wb.SheetNames[0];
+        const sheet = wb.Sheets[firstSheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+        if(!rows || rows.length === 0){
+          alert("File Excel kosong atau tidak terbaca.");
+          return;
+        }
+
+        pendingImportRows = rows;
+        openMappingModal(rows[0]);
+      } catch(err){
+        alert("Gagal membaca file. Pastikan formatnya .xlsx, .xls, atau .csv yang valid.");
+      }
+      event.target.value = "";
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function openMappingModal(headerRow){
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+    overlay.id = "mappingOverlay";
+
+    const options = headerRow.map((h, i) =>
+      `<option value="${i}">${escapeHtml(String(h) || "(Kolom " + (i+1) + ")")}</option>`
+    ).join("");
+
+    const guess = (keywords) => {
+      const idx = headerRow.findIndex(h => keywords.some(k => normalize(String(h)).includes(k)));
+      return idx >= 0 ? idx : 0;
+    };
+    const guessNama = guess(["nama rekanan", "rekanan", "nama"]);
+    const guessRek = guess(["rekening", "no. rekening", "norek"]);
+    const guessBank = guess(["bank"]);
+
+    overlay.innerHTML = `
+      <div class="modal-box">
+        <h3>🧭 Pilih Kolom yang Sesuai</h3>
+        <p style="font-size:13px; color:var(--gray); margin-top:-6px;">
+          Sistem membaca baris pertama sebagai header. Cocokkan kolom di file Excel Anda dengan field aplikasi.
+        </p>
+        <div class="modal-row">
+          <label>Nama Rekanan</label>
+          <select id="mapNama">${options}</select>
+        </div>
+        <div class="modal-row">
+          <label>No. Rekening</label>
+          <select id="mapRekening">${options}</select>
+        </div>
+        <div class="modal-row">
+          <label>Nama Bank</label>
+          <select id="mapBank">${options}</select>
+        </div>
+        <div class="modal-row">
+          <label>Baris pertama header?</label>
+          <select id="mapHasHeader">
+            <option value="yes" selected>Ya, baris 1 adalah judul kolom</option>
+            <option value="no">Tidak, semua baris adalah data</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeMappingModal()">Batal</button>
+          <button class="btn-primary" onclick="confirmImport()">Import Data</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    document.getElementById("mapNama").value = guessNama;
+    document.getElementById("mapRekening").value = guessRek;
+    document.getElementById("mapBank").value = guessBank;
+  }
+
+  function closeMappingModal(){
+    const overlay = document.getElementById("mappingOverlay");
+    if(overlay) overlay.remove();
+    pendingImportRows = null;
+  }
+
+  function confirmImport(){
+    const namaIdx = parseInt(document.getElementById("mapNama").value, 10);
+    const rekIdx = parseInt(document.getElementById("mapRekening").value, 10);
+    const bankIdx = parseInt(document.getElementById("mapBank").value, 10);
+    const hasHeader = document.getElementById("mapHasHeader").value === "yes";
+
+    if(!pendingImportRows){
+      closeMappingModal();
+      return;
+    }
+
+    const rows = hasHeader ? pendingImportRows.slice(1) : pendingImportRows;
+    let added = 0;
+    let skipped = 0;
+
+    rows.forEach(r => {
+      const nama = String(r[namaIdx] ?? "").trim();
+      const rekening = String(r[rekIdx] ?? "").trim();
+      const bank = String(r[bankIdx] ?? "").trim();
+
+      if(!nama && !rekening && !bank){
+        return; // baris kosong, lewati
+      }
+      if(!nama || !rekening || !bank){
+        skipped++;
+        return;
+      }
+
+      data.push({ id: nextId++, nama, rekening, bank });
+      added++;
+    });
+
+    closeMappingModal();
+    renderTable();
+    persistData();
+
+    const infoBox = document.getElementById("importInfo");
+    infoBox.style.display = "block";
+    infoBox.innerHTML = `✅ Import selesai: <b>${added}</b> data berhasil ditambahkan` +
+      (skipped > 0 ? `, <b>${skipped}</b> baris dilewati karena ada kolom kosong.` : ".");
+  }
+
+  document.getElementById("btnSort").classList.add("active");
+  loadData();
+</script>
+</body>
+</html>
