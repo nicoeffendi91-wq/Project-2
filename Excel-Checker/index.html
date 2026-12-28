@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel Checker SIPD</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Segoe UI',sans-serif;background:#fff;color:#0f172a;padding:24px;display:flex;justify-content:center}
+main{width:100%;max-width:500px;border:1px solid #bae6fd;border-radius:16px;padding:32px;margin-top:32px;text-align:center;box-shadow:0 12px 40px rgba(14,165,233,.12)}
+h1{color:#0369a1;margin-bottom:8px}
+p{color:#64748b;font-size:14px;line-height:1.6}
+.box{border:2px dashed #7dd3fc;border-radius:12px;padding:24px;margin:24px 0 16px}
+input{max-width:100%}
+input::file-selector-button,button{background:#0369a1;color:#fff;border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
+button{width:100%;padding:14px;font-size:16px;margin-bottom:16px}
+button:disabled{opacity:.6}
+#pesan{color:#0369a1;font-weight:600;white-space:pre-line}
+</style>
+</head>
+<body>
+<main>
+  <h1>📊 Excel Checker</h1>
+  <p>Cek nominal, sub kegiatan, dan kode rekening.<br>File diproses di browser, tidak dikirim ke server.</p>
+  <div class="box">
+    <p>1 file berisi 2 sheet: sheet pertama <b>KK</b>, sheet kedua <b>BKU</b></p><br>
+    <input type="file" id="file" accept=".xlsx,.xls">
+  </div>
+  <button id="tombol">🔍 Periksa &amp; Download Hasil</button>
+  <p id="pesan" role="status"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+const S = 'Sub Kegiatan', R = 'Kode Rekening';
+const angka = v => v === '' || v == null ? NaN : Number(v);
+const jumlah = a => a.reduce((t, v) => t + (angka(v) || 0), 0);
+const rp = v => isNaN(angka(v)) ? '' : 'Rp ' + Math.trunc(v).toLocaleString('id-ID');
+const nomor = t => String(t).split('_').map(x => x.trim()).find(x => /^\d+$/.test(x)) || String(t).trim().toLowerCase();
+
+function baca(ws, urai, nilai) {
+  const [judul = [], ...isi] = XLSX.utils.sheet_to_json(ws, {header: 1, defval: ''});
+  const kurang = [urai, nilai, S, R].filter(k => !judul.includes(k));
+  if (kurang.length) throw new Error('Kolom tidak ditemukan: ' + kurang.join(', '));
+  return isi.map(b => Object.fromEntries(judul.map((k, i) => [k, b[i]])))
+    .filter(d => d[urai] !== '' && !/^\s*(sub\s*total|total|jumlah)\b/i.test(d[urai]))
+    .map(d => ({teks: d[urai], nilai: d[nilai], sub: String(d[S]).trim(), rek: String(d[R]).trim(), key: nomor(d[urai])}));
+}
+
+function periksa(wb) {
+  if (wb.SheetNames.length < 2) throw new Error('File harus memiliki 2 sheet.');
+  const kk = baca(wb.Sheets[wb.SheetNames[0]], 'Uraian', 'Total');
+  const bku = baca(wb.Sheets[wb.SheetNames[1]], 'Keterangan Dokumen', 'Nilai Realisasi');
+  const f1 = new Map(), f2 = new Map();
+  for (const [data, peta] of [[kk, f1], [bku, f2]])
+    for (const d of data) peta.set(d.key, [...(peta.get(d.key) || []), d]);
+
+  const hasil = bku.map(b => {
+    const calon = f1.get(b.key), n = f2.get(b.key).length;
+    const total = calon ? calon[0].nilai : '';
+    let status = isNaN(angka(total)) ? 'Tidak Ditemukan di File 1'
+      : angka(total) === angka(b.nilai) ? 'Cocok' : 'Nilai Berbeda';
+    if (n > 1) status = `⚠️ DUPLIKAT (${n}x) — ${status}`;
+    const k = calon && (calon.find(c => c.sub === b.sub && c.rek === b.rek) || calon[0]);
+    const beda = k ? [[S, k.sub !== b.sub], [R, k.rek !== b.rek]].filter(x => x[1]).map(x => x[0]) : [];
+    return {
+      'Keterangan Dokumen': b.teks, 'Nilai Realisasi': b.nilai, 'Total File 1': total,
+      'Status': status, 'Jumlah Input': n,
+      'Sub Kegiatan File 1': k ? k.sub : '', 'Sub Kegiatan File 2': b.sub,
+      'Kode Rekening File 1': k ? k.rek : '', 'Kode Rekening File 2': b.rek,
+      'Status Kode': !k ? 'Tidak Ada di File 1' : beda.length ? beda.join(' & ') + ' Berbeda' : 'Sesuai'
+    };
+  });
+
+  const grup = new Map();
+  [kk, bku].forEach((data, i) => data.forEach(d => {
+    const id = d.sub + '|' + d.rek;
+    if (!grup.has(id)) grup.set(id, {sub: d.sub, rek: d.rek, isi: [[], []]});
+    grup.get(id).isi[i].push(d.nilai);
+  }));
+  const rekap = [...grup.values()].map(g => {
+    const [a, b] = g.isi, x = jumlah(a), y = jumlah(b);
+    return {[S]: g.sub, [R]: g.rek, 'Jml File 1': a.length, 'Total File 1': x,
+      'Jml File 2': b.length, 'Total File 2': y, 'Selisih': x - y,
+      'Status': !b.length ? 'Hanya ada di File 1' : !a.length ? 'Hanya ada di File 2'
+        : Math.abs(x - y) < 0.005 ? 'Sesuai' : 'Nilai Selisih'};
+  });
+
+  const berbeda = hasil.filter(h => h.Status.includes('Nilai Berbeda'))
+    .map(h => ({...h, Selisih: angka(h['Total File 1']) - angka(h['Nilai Realisasi'])}))
+    .sort((a, b) => Math.abs(b.Selisih) - Math.abs(a.Selisih));
+  const duplikat = hasil.filter(h => h['Jumlah Input'] > 1);
+  const bedaKode = hasil.filter(h => h['Status Kode'].endsWith('Berbeda'));
+  const hilang = (data, lain, ket) => data.filter(d => !lain.has(d.key))
+    .map(d => ({'Uraian': d.teks, 'Nilai': d.nilai, [S]: d.sub, [R]: d.rek, 'Keterangan': ket}));
+  const tdk2 = hilang(kk, f2, 'Tidak Ada di File 2'), tdk1 = hilang(bku, f1, 'Tidak Ada di File 1');
+  const t1 = jumlah(kk.map(d => d.nilai)), t2 = jumlah(bku.map(d => d.nilai));
+  const hitung = s => hasil.filter(h => h.Status === s).length;
+
+  const ringkasan = Object.entries({
+    'Jumlah Data File 1': kk.length, 'Jumlah Data File 2': bku.length,
+    'Total Nominal File 1': rp(t1), 'Total Nominal File 2': rp(t2),
+    'Selisih Nominal': rp(Math.abs(t1 - t2)),
+    'Cocok': hitung('Cocok'), 'Nilai Berbeda': hitung('Nilai Berbeda'),
+    'Tidak Ditemukan di File 1': hitung('Tidak Ditemukan di File 1'),
+    'Duplikat di File 2': duplikat.length,
+    'Ada di File 1 tapi tidak di File 2': tdk2.length,
+    'Ada di File 2 tapi tidak di File 1': tdk1.length,
+    'Baris dengan Sub Kegiatan / Kode Rekening Berbeda': bedaKode.length,
+    'Kombinasi Sub Kegiatan + Rekening Tidak Sesuai': rekap.filter(r => r.Status !== 'Sesuai').length
+  }).map(([Keterangan, Hasil]) => ({Keterangan, Hasil}));
+
+  return {'Ringkasan': ringkasan, 'Semua Hasil': hasil, 'Rekap Sub & Rekening': rekap,
+    'Beda Sub-Rekening': bedaKode, 'Nilai Berbeda': berbeda, 'Duplikat': duplikat,
+    'Tidak di File 2': tdk2, 'Tidak di File 1': tdk1};
+}
+
+function susun(lembar) {
+  const wb = XLSX.utils.book_new();
+  for (const [nama, data] of Object.entries(lembar)) {
+    if (!data.length) continue;
+    const ws = XLSX.utils.json_to_sheet(data), judul = Object.keys(data[0]);
+    ws['!cols'] = judul.map(k => ({wch: Math.min(60, Math.max(k.length, ...data.map(d => String(d[k]).length)) + 3)}));
+    for (const alamat in ws) {
+      if (alamat[0] === '!') continue;
+      const {r, c} = XLSX.utils.decode_cell(alamat), sel = ws[alamat];
+      sel.s = {};
+      if (!r) sel.s = {font: {bold: true}, fill: {fgColor: {rgb: 'BAE6FD'}}};
+      else if (/^Status/.test(judul[c])) {
+        const v = sel.v;
+        const warna = v === 'Cocok' || v === 'Sesuai' ? 'C6EFCE' : /Nilai/.test(v) ? 'FFEB9C' : /Tidak|Berbeda|Hanya/.test(v) ? 'FFC7CE' : 'E2CFFF';
+        sel.s = {fill: {fgColor: {rgb: warna}}};
+      } else if (sel.t === 'n') sel.z = '#,##0';
+    }
+    XLSX.utils.book_append_sheet(wb, ws, nama);
+  }
+  return wb;
+}
+
+if (typeof document !== 'undefined') document.getElementById('tombol').onclick = async () => {
+  const pesan = document.getElementById('pesan'), file = document.getElementById('file').files[0];
+  if (!file) return pesan.textContent = 'Pilih file Excel dulu.';
+  pesan.textContent = 'Memproses...';
+  try {
+    const hasil = periksa(XLSX.read(await file.arrayBuffer()));
+    XLSX.writeFile(susun(hasil), 'hasil_pengecekan.xlsx');
+    pesan.textContent = 'Selesai. File hasil_pengecekan.xlsx diunduh.\n' +
+      hasil.Ringkasan.slice(2, 5).map(r => r.Keterangan + ': ' + r.Hasil).join('\n');
+  } catch (e) {
+    pesan.textContent = 'Gagal: ' + e.message;
+  }
+};
+</script>
+</body>
+</html>
