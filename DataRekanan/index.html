@@ -393,6 +393,29 @@
     margin-bottom:16px;
   }
 </style>
+<style>
+:root{--bg:#F7F9FC;--primary:#168FCB;--primary-dark:#11759f;--primary-ink:#0f6690;--sky-50:#f2f8fc;--sky-100:#e3f1f9;--sky-200:#E3EAF0;--border:#E3EAF0;--text:#263746;--gray:#718096;--yellow:#FFF4C2;--red:#FDE0E0}
+body{font-family:'Segoe UI',Inter,system-ui,sans-serif}.container{max-width:1440px}
+h1{color:var(--text);margin:0}.subtitle{margin:4px 0 8px}
+.notice{background:#eef9f1;border-color:#cdebd6;color:#276749;padding:7px 12px;display:inline-block}
+.card{box-shadow:none;border-radius:10px;padding:16px}
+.sticky-panel{position:static;margin:0;padding:0;box-shadow:none;background:none}
+.search-box input{border:1px solid #c5d5e2;background:#fff;box-shadow:none;font-weight:400;font-size:17px;color:var(--text);padding:14px 46px 14px 16px}
+.search-box input::placeholder{color:var(--gray)}
+.toolbar button{padding:8px 12px;font-size:13px}.tg{display:flex;gap:6px;flex-wrap:wrap;padding-right:10px;border-right:1px solid var(--border)}.tg:last-child{border:0}
+button:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--border);border-radius:10px;margin:8px 0 14px}
+.stats div{padding:12px 18px;border-left:1px solid var(--border);font-size:13px;color:var(--gray)}.stats div:first-child{border:0}.stats b{display:block;font-size:24px;color:var(--text)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters select,.foot select{padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--text);max-width:220px}
+.table-wrap{max-height:70vh}table{border-collapse:separate;border-spacing:0}tbody td{background:#fff}
+th{text-transform:none;font-size:13px;letter-spacing:0;position:sticky}
+.grip{position:absolute;right:0;top:0;bottom:0;width:7px;cursor:col-resize;touch-action:none}.grip:hover{background:var(--primary)}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--gray);padding-top:12px}
+td input.qe{width:100%;min-width:90px;font:inherit;padding:4px}
+details{position:relative}summary{cursor:pointer;padding:7px 9px}#colMenu{position:absolute;z-index:40;background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px;width:200px}#colMenu label{display:flex;gap:8px;color:var(--text)}
+@media(max-width:700px){body{padding:14px}.stats{grid-template-columns:1fr 1fr}}
+</style><style id="colStyle"></style>
 </head>
 <body>
 <div class="container">
@@ -516,6 +539,7 @@
   const BIDANG_REF = {"ABDUL ROFIK":"Manajerial","ACHIYAR ACHMADI":"UPT","ACHMAD FADHIL HENDRIYAWAN":"Umpeg","AFIFA NURFITRIA":"Teknis","AGUS DARMAWAN":"Keuangan","AGUS SUPRIANTO":"Fungsional","AHMAD FALIH HADIKA":"PPK","AHMAD FATHONI":"Manajerial","AHMAD KHOLIL ROSYADI":"UPT","AKH JAZULI":"Widyaiswara","AKHMAD FARID GAFTAN":"Widyaiswara","AKHMALUS SOLIKHIN":"Umpeg","AL ROUF RACHMAN":"Keuangan","ALIF NAWAPANCA BUDIANTO":"Teknis","ALIT SANGAJI":"UPT","ALMIRA AYU OCTAVIA":"Sungram","AMALIA PRAMUDIANSARI":"Teknis","AMALIYA NUR HANANI PUTRI KINASIH":"PPK","AMAN SURYAMAN":"Widyaiswara","AMAT":"Keuangan","ANALEPTICA BRILLIANT N A S":"Fungsional","ANDIEK ANTONO":"Umpeg","ANITA RACHMAWATI":"Keuangan","ANTONIUS KUSTORO YUNI DEWANTO":"Widyaiswara","ARIE CAHYONO":"Widyaiswara","ARIF CHOIRUL EFFENDI":"Sungram","ARIS MUNANTO":"Umpeg","ARIS WIDODO":"Umpeg","ARSYA INZAGHI FEBRIAN":"Umpeg","BACHTIAR NUR IRAWAN":"Widyaiswara","BAGUS ISTIAN":"Manajerial","BAMBANG JUMADI":"Teknis","BAYU NUGRAHA AGUNG":"Sungram","BERTYANDHA AYUWASKITHA":"Widyaiswara","BIASWORO ADISUYANTO AKA":"Widyaiswara","BRAHMA SATRIA ANANTA":"Widyaiswara","BRILIAN TROFI AKHIRFIARTA":"Manajerial","BUKORI":"Keuangan","CHAIRUL MAKRUP":"Manajerial","DADANG WINARTO":"UPT","DANIEL YUDO SUSILO":"Umpeg","DAVID SINGGIH PERMADI":"Teknis","DEDDY EKO WARDYANTO":"Umpeg","DEVI FITRI ARISENDI":"Umpeg","DEWA KETUT ALIT":"Widyaiswara","DIAH YULIASTUTI":"Manajerial","DJANARI":"Umpeg","DWI INDAH APRIJANI":"Widyaiswara","DWI NUR FITRIANA":"PPK","DYAH PURNAMAWATI":"Teknis","EKO SUMARIYONO":"Umpeg","EMI HARTATIK":"PPK","ENIK CAHYANI KUSTIANAH":"Keuangan","ERLINGGA SRI CAHYANINGTYAS":"UPT","ERNA ROSIDIN":"Umpeg","ERWIN DWI SANTOSO":"PPK","ESTI SRI RAHAYU":"Widyaiswara","FARIKHTUS ULFA":"Umpeg","FEBPRILDA FITRIANINGRUM":"Manajerial","FERRY AGUS PRADANA":"Teknis","FITRI SUPADMI":"Umpeg","FRIDA IKA WIK HARTANTI":"PPK","GALIH MAHARDIKA":"Widyaiswara","GEDE NAESA YOGA ASMARA":"Fungsional","GHANIS NAFIANI":"Keuangan","HARTIK":"UPT","HENDRAWAN DRIASMORO":"Fungsional","HENNY RACHMAWATI":"UPT","HERIONO":"Umpeg","HERNAWATI":"Fungsional","HERU CHAERUSSALAEH":"PPK","HERUJANTO":"Umpeg","HESTY HAYUNINGTYAS PRASTIWI":"PPK","I PUTU YASA":"Keuangan","ILHAM WIJAYA KURNIAWAN S":"UPT","IMAM SUDRADJAT":"Manajerial","ISMAIL":"Widyaiswara","ITUK RUDIANSYAH":"Manajerial","IZMA FARDIANA AFFANTI":"Widyaiswara","JESSICA DESIANI EFFLAN":"Sungram","JONATHAN JUDYANTO":"Widyaiswara","JULI WINARTO":"Widyaiswara","JULIO SHIFER WAHYUSAH":"Sungram","JULIYAH IZZAHTUD DIYANAH":"PPK","KASMADI":"Manajerial","KHUSWAH ZAINUDIN":"Fungsional","KUSWANDI":"Keuangan","LEANISAFANERA RACHMATUL PRAJA":"Umpeg","LIA PRATIWI OKTAVIA":"Teknis","LIMAN NURSALIM":"Keuangan","M AGUS ROHMAN":"Umpeg","M YANDI SYAHRIAR":"Widyaiswara","MADIA TARIGAN":"Fungsional","MAHARISKA DEVI PRILLIAFAJARWATI":"Widyaiswara","MAKHFUDZ":"Widyaiswara","MARGO YUWONO":"Widyaiswara","MASHUDIN":"Teknis","MISKUN":"PPK","MOCH BASORI":"Teknis","MOCHAMAD SULUH":"Widyaiswara","MOH LUQMAN HAKIM":"Fungsional","MOHAMAD JUFRI":"Fungsional","MOHAMMAD RIFKI MUZAQQI":"Umpeg","MOKH KUNTONO":"Umpeg","MUKHAMMAD IMAM BUKHORI":"Sungram","NADHIF LUTFIANTO":"Umpeg","NANDA RAHMANIA PUJIANTORO":"Umpeg","NARENDA AULIA DEANAWA":"Umpeg","NINDHIRA RASTRAESTHI":"Umpeg","NINOK KUSUMA NURHAYANI":"Umpeg","NOFIAN MAROSI":"UPT","NOVITA ERNAWATI":"PPK","NURIN AMELIA AWANIS":"UPT","NURUL HAYATI":"Umpeg","PASO DEKA DEWANTO":"Widyaiswara","PITONO":"Keuangan","PRADISTYA ARYO SAPUTRA":"Umpeg","PRATIKNYO HARI WAHYONO":"Fungsional","PRIMA UTAMA WARDOYO PUTRO":"Widyaiswara","PUJO SUGIARTO":"Manajerial","PURWO ARI SUHARYANTO":"Teknis","R PURBOYO BROJONEGORO":"Teknis","RACHMAD HARI PIRNGADI":"Teknis","RACHMAD SHOLEH":"Manajerial","RAMLIYANTO":"Umpeg","RANDY FEBRIANO RUHYANA":"Widyaiswara","RANDY FEBRIYAN":"Umpeg","RATNASARI":"Manajerial","RENNO FIRSTYANSYAH R":"Umpeg","REZA PRAKOSO RAMADHAN":"Widyaiswara","REZA SUFI AL KAMIL":"PPK","RHEVANGGA ARIATAMA":"PPK","RIFKI HERI ABRIANTO":"Umpeg","RIKA TILOVA":"Umpeg","RIRIEN SULISTIOWATI":"Teknis","RIZKY AYU SAVITRI":"Keuangan","ROCKY AKBAR ISSANDHY":"Umpeg","RR DIYAH KARTIKA":"UPT","RUDY SILABAN":"Manajerial","SALSABILA DEVINA ATMARANTI":"Umpeg","SETYARI WIDIATIRAHAYU":"Manajerial","SHELLAWATI DESI NURDIYANTI":"Umpeg","SINDYTA WAHYUNINGTYAS":"UPT","SISWANTO":"UPT","SITI SIBAHATUN NAZHIFAH":"Teknis","SITTI SUNARSIH":"Widyaiswara","SOESETIO IRAWAN":"Umpeg","SONY SUSANTO":"Umpeg","SRI KARTINI":"Manajerial","SRI RAHAYUNINGSIH":"Manajerial","SRI TRISNAWATI SUSANTI":"Fungsional","SUCI RAHAYU":"Fungsional","SUGENG MUKTIONO":"Fungsional","SUGITO PRASETYO":"Widyaiswara","SULISANA":"PPK","SUMADI":"Manajerial","SUPARJADI":"Fungsional","SUPRIYADI":"Umpeg","SUPRIYANTO":"Umpeg","SURYA ADI SAPUTRO":"Fungsional","SURYADI":"Teknis","SUSIANAH SATIANI":"UPT","SUSONGKO":"Manajerial","SWESTI ANDINI":"UPT","SYAMSUL ARIFIN":"Widyaiswara","TANTI YUPITA KRISTIANTI":"Umpeg","TEGAR IRZA AULIANSYAH BUDI":"UPT","TIARA DINAR AULIA":"Widyaiswara","TITIK SUMARNI":"Manajerial","TITIS PRASETYO":"Manajerial","TRIA DINA PRATIWI":"Sungram","VICTORIA NEZIAH NIKIJULUW":"Umpeg","WAHID WAHYUDI":"Widyaiswara","WAHYU PURNAMA RAMADHANY":"Fungsional","WASIS TRIATMODJO":"Keuangan","WIDIASTUTI":"Manajerial","WINDY SAGITHA":"Umpeg","WISMANYO DREMO":"UPT","WIWIN WINDRIATMOKO":"PPK","YAN CERIN SATMOKO":"Sungram","YANTO":"Umpeg","YAYUK SRI WIJAYANTI":"UPT","YULI RISNAWATI":"Widyaiswara","YULIA SURYA PUSPITA":"Keuangan"};
 
   let data = [];
+  let loadFailed = false;
   let nextId = 1;
   let editingId = null;
   let sortNewestFirst = true; // default: tampilkan data terbaru di atas
@@ -585,14 +609,13 @@
           Object.keys(extraRef).forEach(k => REF_MAP.set(k, extraRef[k]));
         }
       } else {
-        data = defaultSeedData.slice();
-        nextId = 5;
-        needsSave = true;
+                data = [];
+        nextId = 1;
       }
     } catch(err){
-      data = defaultSeedData.slice();
-      nextId = 5;
-      needsSave = true;
+      loadFailed = true;
+      data = [];
+      alert("Data tersimpan gagal dibaca. Penyimpanan dinonaktifkan agar data lama tidak tertimpa.");
     }
 
     // Data lama (sebelum ada kolom Bidang): lengkapi field & isi otomatis dari nama
@@ -620,6 +643,7 @@
   }
 
   async function persistData(){
+    if(loadFailed){ setSaveStatus("⚠️ Penyimpanan dinonaktifkan.", true); return; }
     try{
       setSaveStatus("Menyimpan...", false);
       const payload = JSON.stringify({ data, nextId, refExtra: extraRef });
@@ -843,6 +867,7 @@
     const { namaCount, rekCount } = getDuplicateInfo();
 
     let filtered = data.filter(d => {
+      if(!passFilter(d, namaCount, rekCount)) return false;
       if(!query) return true;
       return normalize(d.nama).includes(query) ||
              normalize(d.rekening).includes(query) ||
@@ -864,6 +889,7 @@
       emptyState.style.display = "block";
       countInfo.textContent = "";
       updateBulkDeleteButton();
+      afterRender(0,0,0);
       return;
     }
     emptyState.style.display = "none";
@@ -900,7 +926,9 @@
       });
     }
 
-    let rowNumber = 0;
+    const pg = paginate(renderItems);
+    renderItems = pg.items;
+    let rowNumber = pg.start;
     renderItems.forEach(item => {
       if(item.__groupHeader){
         const trh = document.createElement("tr");
@@ -953,14 +981,16 @@
 
     const dataRows = renderItems.filter(item => !item.__groupHeader);
 
-    countInfo.textContent = `Menampilkan ${dataRows.length} dari ${data.length} data`;
+    countInfo.textContent = `Menampilkan ${pg.total} dari ${data.length} data`;
     syncCheckAllState(dataRows);
     updateBulkDeleteButton();
+    afterRender(pg.total, pg.start, dataRows.length);
 
     if(focusedId !== null){
       requestAnimationFrame(() => {
         const cb = document.querySelector(`.rowCheck[data-id="${focusedId}"]`);
-        if(cb) cb.focus();
+        const a = document.activeElement;
+        if(cb && !(a && (a.tagName === "SELECT" || (a.tagName === "INPUT" && a.type !== "checkbox")))) cb.focus();
       });
     }
   }
@@ -1562,7 +1592,176 @@
   updatePanelHeight();
 
   document.getElementById("btnSort").classList.add("active");
-  loadData();
+  document.addEventListener("DOMContentLoaded", loadData);
+</script>
+<script>
+const UI_KEY="data-rekanan-ui", $=id=>document.getElementById(id);
+const FIELDS=["nama","rekening","bank","bidang","jabatan","nip","gol","nik","npwp"];
+let ui={hidden:[],width:{},freeze:true,size:50}, page=1, sig="";
+try{Object.assign(ui,JSON.parse(localStorage.getItem(UI_KEY))||{});}catch(e){}
+const saveUi=()=>{try{localStorage.setItem(UI_KEY,JSON.stringify(ui));}catch(e){}};
+function passFilter(d,nc,rc){
+  for(const f of ["bank","bidang","jabatan"]){const v=$("f_"+f)?.value; if(v && normalize(d[f])!==v) return false;}
+  const {namaDup:n,rekDup:r}=classifyRow(d,nc,rc), dup=$("f_dup")?.value, full=$("f_full")?.value;
+  if(dup && !({nama:n,rek:r,any:n||r,none:!n&&!r})[dup]) return false;
+  if(full){const ok=FIELDS.every(f=>String(d[f]||"").trim()); if(ok!==(full==="yes")) return false;}
+  return true;
+}
+function paginate(items){
+  const total=items.filter(i=>!i.__groupHeader).length, size=ui.size||total||1;
+  const now=JSON.stringify([$("searchInput").value,...[...document.querySelectorAll(".filters select")].map(e=>e.value),sortNewestFirst,groupMode,ui.size]);
+  if(now!==sig){sig=now;page=1;}
+  page=Math.min(page,Math.max(1,Math.ceil(total/size)));
+  const start=(page-1)*size, out=[]; let n=0, head=null;
+  for(const it of items){
+    if(it.__groupHeader){head=it;continue;}
+    if(n>=start && n<start+size){if(head){out.push(head);head=null;} out.push(it);}
+    n++;
+  }
+  return {items:out,start,total};
+}
+function afterRender(total,start,shown){
+  const {namaCount,rekCount}=getDuplicateInfo(), dups=o=>Object.values(o).filter(c=>c>1).length;
+  $("s0").textContent=data.length; $("s1").textContent=new Set(data.map(d=>normalize(d.bank)).filter(Boolean)).size;
+  $("s2").textContent=dups(namaCount); $("s3").textContent=dups(rekCount);
+  let stale=false;
+  for(const f of ["bank","bidang","jabatan"]){
+    const el=$("f_"+f), cur=el.value, m=new Map();
+    data.forEach(d=>{const k=normalize(d[f]); if(k) m.set(k,d[f].trim());});
+    el.replaceChildren(new Option("Semua "+f,""),...[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>new Option(v,k)));
+    el.value=m.has(cur)?cur:""; if(cur && !m.has(cur)) stale=true;
+  }
+  if(stale) return renderTable();
+  const pages=ui.size?Math.max(1,Math.ceil(total/ui.size)):1;
+  $("footInfo").textContent=`Total ${data.length} data. Ditampilkan ${shown?start+1:0}–${start+shown} dari ${total}. Terpilih ${selectedIds.size}.`;
+  $("pageInfo").textContent=`Halaman ${page} dari ${pages}`; $("prev").disabled=page<=1; $("next").disabled=page>=pages;
+}
+function goPage(n){page+=n; focusedId=null; anchorId=null; renderTable(); $("tableWrap").scrollTop=0;}
+function applyCols(){
+  let c="";
+  document.querySelectorAll("thead th").forEach((th,i)=>{
+    const n=i+1, sel=`thead th:nth-child(${n}),tbody tr:not(.group-header-row) td:nth-child(${n})`;
+    if(ui.hidden.includes(n)) c+=`${sel}{display:none}`;
+    else if(ui.width[n]) c+=`${sel}{width:${ui.width[n]}px;min-width:${ui.width[n]}px;max-width:${ui.width[n]}px;overflow-wrap:anywhere;white-space:normal}`;
+  });
+  if(ui.freeze){
+    let left=0;
+    [[1,44],[2,56],[3,ui.width[3]||220]].forEach(([n,w])=>{
+      if(ui.hidden.includes(n)) return;
+      c+=`thead th:nth-child(${n}),tbody tr:not(.group-header-row) td:nth-child(${n}){position:sticky;left:${left}px;width:${w}px;min-width:${w}px;max-width:${w}px;box-sizing:border-box}tbody tr:not(.group-header-row) td:nth-child(${n}){z-index:2}thead th:nth-child(${n}){z-index:7}`;
+      left+=w;
+    });
+  }
+  $("colStyle").textContent=c;
+}
+(function(){
+  document.querySelector(".sticky-panel").insertAdjacentHTML("beforebegin",'<div class="stats">'+["Total rekanan","Jumlah bank","Nama duplikat","Rekening duplikat"].map((t,i)=>`<div>${t}<b id="s${i}">0</b></div>`).join("")+'</div>');
+  const sel=(id,o)=>`<select id="${id}" aria-label="${id.slice(2)}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>`;
+  document.querySelector(".legend").insertAdjacentHTML("beforebegin",'<div class="filters">'+sel("f_bank",[["","Semua bank"]])+sel("f_bidang",[["","Semua bidang"]])+sel("f_jabatan",[["","Semua jabatan"]])+sel("f_dup",[["","Semua status duplikasi"],["any","Ada duplikat"],["nama","Nama duplikat"],["rek","Rekening duplikat"],["none","Tanpa duplikat"]])+sel("f_full",[["","Semua kelengkapan"],["yes","Data lengkap"],["no","Belum lengkap"]])+'<details><summary>Atur kolom</summary><div id="colMenu"></div></details></div>');
+  document.querySelector(".filters").addEventListener("change",e=>{if(e.target.tagName==="SELECT") renderTable();});
+  const bar=$("btnShowForm").parentElement;
+  [["btnShowForm"],["btnUndo","btnRedo"],["btnGroup","btnSort",'[onclick="fillAllBidang()"]'],[".btn-import",".btn-export","btnBulkDelete"]].forEach(g=>{
+    const w=document.createElement("div"); w.className="tg";
+    g.forEach(k=>w.appendChild($(k)||bar.querySelector(k))); bar.appendChild(w);
+  });
+  $("tableWrap").insertAdjacentHTML("afterend",`<div class="foot"><span id="footInfo"></span><span>${sel("pageSize",[[50,"50 baris"],[100,"100 baris"],[250,"250 baris"],[0,"Semua baris"]])} <button class="btn-fill" id="prev">Sebelumnya</button> <span id="pageInfo"></span> <button class="btn-fill" id="next">Berikutnya</button></span></div>`);
+  $("prev").onclick=()=>goPage(-1); $("next").onclick=()=>goPage(1);
+  $("pageSize").value=ui.size; $("pageSize").onchange=e=>{ui.size=+e.target.value;saveUi();renderTable();};
+  const menu=$("colMenu"), box=(text,on,fn)=>{const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=on;c.onchange=()=>{fn(c.checked);saveUi();applyCols();};l.append(c,text);menu.append(l);};
+  box("Bekukan kolom nama",ui.freeze,v=>ui.freeze=v);
+  document.querySelectorAll("thead th").forEach((th,i)=>{
+    const n=i+1; if(n<3) return;
+    box(th.textContent,!ui.hidden.includes(n),v=>ui.hidden=v?ui.hidden.filter(x=>x!==n):[...ui.hidden,n]);
+    const g=document.createElement("span"); g.className="grip"; th.appendChild(g);
+    g.onpointerdown=e=>{e.preventDefault();const x=e.clientX,w=th.offsetWidth;g.setPointerCapture(e.pointerId);
+      g.onpointermove=m=>{ui.width[n]=Math.max(70,w+m.clientX-x);applyCols();};
+      g.onpointerup=()=>{g.onpointermove=null;saveUi();};};
+  });
+  // Quick edit: klik ganda sel
+  $("tableBody").addEventListener("dblclick",e=>{
+    const td=e.target.closest("td"), cb=td?.parentElement.querySelector(".rowCheck"), f=FIELDS[td?.cellIndex-2];
+    if(!cb || !f || td.querySelector(".qe")) return;
+    const id=+cb.dataset.id, row=data.find(d=>d.id===id), inp=document.createElement("input"); let done=false;
+    inp.className="qe"; inp.value=row[f]||""; td.replaceChildren(inp); inp.focus(); inp.select();
+    const end=save=>{ if(done) return; done=true; const v=inp.value.trim(), r=data.find(d=>d.id===id);
+      if(save && r && v!==(r[f]||"") && (f!=="nama"||v)){pushUndo(); r[f]=v; if(editingId===id) closeForm(); refreshBidangList(); persistData();}
+      focusedId=null; renderTable(); };
+    inp.onkeydown=k=>{if(k.key==="Enter")end(true); if(k.key==="Escape")end(false);};
+    inp.onblur=()=>setTimeout(()=>end(true),0);
+  });
+  applyCols();
+})();
+</script>
+<style id="data-rekanan-skin">
+body{background:#F4F7FB;padding:0 24px 24px 214px}.container{max-width:none}
+.side{position:fixed;inset:0 auto 0 0;width:190px;background:linear-gradient(#0f6fc0,#08539a);padding:20px 8px;display:flex;flex-direction:column;gap:6px;z-index:20}
+.side h2{color:#fff;font-size:17px;text-align:center}.side button{background:none;color:#fff;text-align:left;display:flex;gap:10px;align-items:center}.side button:hover,.side .on{background:#1683dd}.side .gap{flex:1}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:14px}h1{color:#0b2f66;font-size:28px}#statusNotice{border-radius:30px;padding:8px 18px}
+.stats{background:none;border:0;gap:14px}.stats div,.stats div:first-child{border:1px solid var(--border);border-radius:10px;background:#e8f2fc}.stats div:nth-child(2){background:#f0ebfd}.stats div:nth-child(3){background:#fdf6dd}.stats div:nth-child(4){background:#fdeaea}.stats b{color:#12233d}
+.search-box input{background:#f2f7fe;border-color:#8fbbea}.toolbar button{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border)}.btn-primary,.toolbar .btn-export{background:#0a6fd1;color:#fff}.toolbar .btn-export{background:#f2f8fc;color:#0a5ca8}
+.filters{align-items:flex-end;border:1px solid var(--border);border-radius:10px;padding:10px 14px}.filters>b{align-self:center;margin-right:8px}.filters label{margin:0;color:#0b2f66}.filters select{display:block;min-width:150px}
+table{min-width:1000px;font-size:13px}th{background:#dcebfb;color:#0b2f66}td,th{padding:7px 10px}.actions{gap:4px}.actions button{padding:5px 7px}
+#pages{display:inline-flex;gap:4px}#pages button{background:#fff;border:1px solid var(--border);padding:6px 11px}#pages .on{background:#0a6fd1;color:#fff}#prev+#pageInfo{display:none}
+.full .side,.full .stats,.full .filters,.full .head{display:none}body.full{padding:16px}
+dialog{border:0;border-radius:12px;padding:20px;width:480px;max-width:90vw;max-height:80vh;color:var(--text)}dialog p{margin:6px 0}
+@media(max-width:800px){body{padding:0 12px 16px}.side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;margin:0 -12px}.side h2,.side .gap{display:none}}
+</style>
+<script>
+(function(){
+const P={home:"M3 11l9-8 9 8v10H3z",layers:"M12 3l9 5-9 5-9-5zM3 14l9 5 9-5",clock:"M12 7v5l3 2M3 12a9 9 0 109-9 9 9 0 00-8 5M3 3v5h5",db:"M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0",gear:"M12 9a3 3 0 100 6 3 3 0 000-6M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3",info:"M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7v.5",edit:"M4 20l4-1L20 7l-3-3L5 16z",copy:"M9 9h11v11H9zM5 15H4V4h11v1",trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+document.body.insertAdjacentHTML("beforeend",'<dialog id="dlg"><div id="dlgBody"></div><form method="dialog"><button class="btn-cancel">Tutup</button></form></dialog><input type="file" id="restore" accept=".json" hidden>');
+const show=h=>{$("dlgBody").innerHTML=h;if(!$("dlg").open)$("dlg").showModal();}, e=escapeHtml;
+const side=document.createElement("nav");side.className="side";side.innerHTML="<h2>Data Rekanan</h2>";document.body.prepend(side);
+const nav=(icon,t,fn)=>{const b=document.createElement("button");b.innerHTML=ic(icon)+t;b.onclick=fn;side.append(b);return b;};
+nav("home","Data Rekanan",()=>scrollTo(0,0)).className="on";
+nav("layers","Referensi Bidang",()=>show("<h3>Referensi bidang</h3>"+[...REF_MAP].sort().map(([n,b])=>`<p>${e(n)}: <b>${e(b)}</b></p>`).join("")));
+nav("clock","Riwayat Perubahan",()=>{show(`<h3>Riwayat perubahan</h3><p>Bisa diurungkan: ${undoStack.length} langkah. Bisa diulangi: ${redoStack.length} langkah.</p><button class="btn-fill" id="hu">Urungkan</button> <button class="btn-fill" id="hr">Ulangi</button>`);$("hu").onclick=()=>{undo();$("dlg").close();};$("hr").onclick=()=>{redo();$("dlg").close();};});
+nav("db","Backup & Restore",()=>{show('<h3>Backup & Restore</h3><button class="btn-primary" id="bk">Unduh backup</button> <button class="btn-fill" id="rs">Pulihkan dari backup</button>');
+ $("bk").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([snapshot()],{type:"application/json"}));a.download="backup_rekanan.json";a.click();};
+ $("rs").onclick=()=>$("restore").click();});
+$("restore").onchange=async ev=>{try{const t=await ev.target.files[0].text(),o=JSON.parse(t);if(!Array.isArray(o.data))throw 0;if(confirm(`Ganti ${data.length} data dengan ${o.data.length} data dari backup?`)){pushUndo();restoreSnapshot(t);$("dlg").close();}}catch(x){alert("File backup tidak valid.");}ev.target.value="";};
+side.insertAdjacentHTML("beforeend",'<span class="gap"></span>');
+nav("gear","Pengaturan",()=>{const d=document.querySelector(".filters details");d.open=true;d.scrollIntoView({block:"center"});});
+nav("info","Tentang Aplikasi",()=>show("<h3>Data Rekanan</h3><p>Data disimpan di browser ini. Unduh backup secara berkala.</p>"));
+
+const h=document.querySelector("h1"), head=document.createElement("div"), left=document.createElement("div");
+h.textContent="Data Rekanan";head.className="head";h.before(head);left.append(h,document.querySelector(".subtitle"));head.append(left,$("statusNotice"));
+$("statusNotice").innerHTML='<b>Tersimpan otomatis</b><br><small id="last">di browser ini</small> <span id="saveStatus"></span>';
+const oldStatus=setSaveStatus;setSaveStatus=(t,err)=>{oldStatus(t,err);if(t.includes("✅"))$("last").textContent="Terakhir disimpan: "+new Date().toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});};
+
+const fl=document.querySelector(".filters"), names={f_bank:"Bank",f_bidang:"Bidang",f_jabatan:"Jabatan",f_dup:"Status duplikasi",f_full:"Kelengkapan data"};
+for(const id in names){const w=document.createElement("label");w.textContent=names[id];$(id).before(w);w.append($(id));}
+fl.insertAdjacentHTML("afterbegin","<b>Filter Data</b>");
+const rs=document.createElement("button");rs.className="btn-fill";rs.textContent="Reset";rs.onclick=()=>{for(const id in names)$(id).value="";clearSearch();};
+const fs=document.createElement("button");fs.className="btn-fill";fs.textContent="Layar penuh";fs.onclick=()=>document.body.classList.toggle("full");
+fl.querySelector("details").before(rs);$("btnShowForm").parentElement.parentElement.append(fs);
+document.querySelector(".legend").insertAdjacentHTML("beforeend",'<span style="cursor:pointer" id="lgInc">🔵 Data tidak lengkap (klik untuk menyaring)</span>');
+$("lgInc").onclick=()=>{$("f_full").value="no";renderTable();};
+
+if(!ui.v2){ui.v2=1;ui.size=10;ui.hidden=[9,11];saveUi();document.querySelectorAll("#colMenu label").forEach(l=>{if(["Gol","NPWP"].includes(l.textContent))l.firstChild.checked=false;});applyCols();}
+$("pageSize").prepend(new Option("10 baris",10));$("pageSize").value=ui.size;
+$("next").insertAdjacentHTML("beforebegin",'<span id="pages"></span>');
+
+const old=afterRender;
+afterRender=(total,start,shown)=>{
+ old(total,start,shown);
+ for(let i=0;i<4;i++)$("s"+i).textContent=Number($("s"+i).textContent.replace(/\D/g,"")).toLocaleString("id-ID");
+ document.querySelectorAll("#tableBody tr:not(.group-header-row)").forEach(tr=>{
+  for(let i=2;i<=10;i++){const td=tr.cells[i];if(!td.textContent.trim())td.textContent="—";}
+  const id=+tr.querySelector(".rowCheck").dataset.id, box=tr.querySelector(".actions"), [ed,del]=box.children;
+  ed.innerHTML=ic("edit");ed.title="Edit";del.innerHTML=ic("trash");del.title="Hapus";
+  const mk=(n,t,fn)=>{const b=document.createElement("button");b.className="btn-icon btn-edit";b.innerHTML=ic(n);b.title=t;b.onclick=fn;return b;};
+  const row=()=>data.find(d=>d.id===id), text=d=>FIELDS.map(f=>`${f.toUpperCase()}: ${d[f]||"-"}`);
+  del.before(mk("copy","Salin data",()=>navigator.clipboard.writeText(text(row()).join("\n")).then(()=>setSaveStatus("Data disalin.")).catch(()=>alert("Gagal menyalin."))));
+  box.append(mk("info","Detail",()=>{const d=row(),same=data.filter(x=>x.id!==id&&((normalize(x.nama)&&normalize(x.nama)===normalize(d.nama))||(normalize(x.rekening)&&normalize(x.rekening)===normalize(d.rekening))));
+   show("<h3>Detail rekanan</h3>"+text(d).map(t=>`<p>${e(t)}</p>`).join("")+`<h4>Duplikat terkait: ${same.length}</h4>`+same.map(x=>`<p>${e(x.nama)}, ${e(x.rekening||"-")}, ${e(x.bank||"-")}</p>`).join(""));}));
+ });
+ const last=ui.size?Math.max(1,Math.ceil(total/ui.size)):1;
+ $("pages").replaceChildren(...[...new Set([1,page-1,page,page+1,last])].filter(n=>n>=1&&n<=last).sort((a,b)=>a-b).map(n=>{const b=document.createElement("button");b.textContent=n;if(n===page)b.className="on";b.onclick=()=>goPage(n-page);return b;}));
+};
+})();
 </script>
 </body>
 </html>
