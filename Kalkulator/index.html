@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinCalc</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<style>
+:root{--bg:#fff;--card:#fff;--soft:#f0f9ff;--line:#bae6fd;--sky:#0ea5e9;--on:#082f49;--text:#0f172a;--muted:#64748b;color-scheme:light}
+:root.dark{--bg:#0b1220;--card:#111a2b;--soft:#16243a;--line:#1e3a5f;--sky:#38bdf8;--text:#e2e8f0;--muted:#94a3b8;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,sans-serif;padding:20px 14px}
+main{max-width:860px;margin:auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px}h2{font-size:15px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px}
+button{cursor:pointer}button:hover{border-color:var(--sky)}
+:focus-visible{outline:2px solid var(--sky);outline-offset:1px}
+textarea{width:100%;background:var(--soft);font:18px/28px 'Space Mono',monospace;resize:vertical;white-space:pre;min-height:104px}
+#results{list-style:none;margin:8px 0;font-family:'Space Mono',monospace;max-height:170px;overflow:auto}
+#results li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line)}
+#results b{font-size:20px;color:var(--sky);overflow-wrap:anywhere;text-align:right}
+#results .err{font-size:13px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.keys button{padding:11px 0;font-weight:600}
+.keys .fn{background:var(--soft)}
+.keys .op{color:var(--sky);font-size:18px}
+.primary,.keys .primary{background:var(--sky);border-color:var(--sky);color:var(--on);font-weight:700}
+.wide{grid-column:span 2}
+.conv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.conv input,.conv select{width:100%;min-width:0}
+.full{grid-column:1/-1}
+#history{list-style:none;max-height:300px;overflow:auto;font-family:'Space Mono',monospace;font-size:13px}
+#history button{width:100%;text-align:right;border:0;border-bottom:1px dashed var(--line);border-radius:0;overflow-wrap:anywhere}
+#history small{display:block;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+body{padding:0}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{border-right:1px solid var(--line);padding:20px 12px}
+aside h1{color:var(--sky)}aside small{display:block;font-size:10px;color:var(--muted);margin-bottom:18px}
+nav a{display:block;padding:10px 12px;border-radius:9px;color:var(--text);text-decoration:none;white-space:nowrap}
+nav a.on{background:var(--sky);color:var(--on);font-weight:700}
+main{display:block;margin:0;padding:20px;width:100%;max-width:900px}
+main h2.title{font-size:22px;margin-bottom:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.stats div{background:var(--soft);border-radius:12px;padding:14px;font-size:12px}.stats b{display:block;font-size:19px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.out{white-space:pre-line;background:var(--soft);border-radius:10px;padding:12px;margin:10px 0}
+@media(max-width:700px){.app{display:block}aside{border:0;border-bottom:1px solid var(--line)}nav{display:flex;overflow-x:auto}main{padding:12px}}
+</style>
+</head>
+<body>
+<div class="app"><aside><h1>FinCalc</h1><small>FINANCIAL MANAGEMENT SYSTEM</small><nav><a href="#dashboard">Dashboard</a><a href="#kalkulator">Kalkulator</a><a href="#pajak">Kalkulator Pajak</a><a href="#pisah">Pemisahan Nominal</a><a href="#riwayat">Riwayat</a><a href="#transaksi">Transaksi</a><a href="#laporan">Laporan</a><a href="#pengaturan">Pengaturan</a></nav></aside>
+<main>
+<div class="page" id="p-dashboard" hidden><h2 class="title">Dashboard</h2><div class="stats" id="stats"></div><section><h2>Transaksi terbaru</h2><div class="scroll"><table id="recent"></table></div></section></div>
+<div class="page" id="p-kalkulator" hidden><h2 class="title">Kalkulator</h2><div>
+<section>
+  <div class="row"><h2>Perhitungan</h2><div><button id="angle">DEG</button> <button id="paste">Tempel</button> <button id="copy">Salin hasil</button></div></div>
+  <textarea id="input" rows="3" spellcheck="false" aria-label="Perhitungan, satu per baris" placeholder="Ketik atau tempel, satu hitungan per baris"></textarea>
+  <ul id="results" aria-live="polite"></ul>
+  <div class="keys" id="keys"></div>
+  <p class="hint">Enter atau = : simpan ke riwayat. Shift+Enter: baris baru. Esc: bersihkan.</p>
+</section>
+</div>
+
+<section><h2>Terbilang</h2><div class="form"><input class="money" id="tb" inputmode="numeric" placeholder="Nominal (Rp)"></div><div class="out" id="tbOut">-</div><button class="copy" data-from="tbOut">Salin</button></section></div>
+<div class="page" id="p-pajak" hidden><h2 class="title">Kalkulator Pajak</h2><section><div class="form"><label>Jenis pajak<select id="tj"><option value="ppn">PPN</option><option value="21p">PPh 21 pegawai tetap (setahun)</option><option value="21b">PPh 21 bukan pegawai</option><option value="22">PPh 22</option><option value="23">PPh 23</option></select></label>
+<label>Nominal bruto / DPP<input class="money" id="tn" inputmode="numeric"></label>
+<label id="lr">Tarif<select id="tr"></select></label><label id="lp">Status PTKP<select id="tp"><option value="54000000">TK/0</option><option value="58500000">TK/1 atau K/0</option><option value="63000000">TK/2 atau K/1</option><option value="67500000">TK/3 atau K/2</option><option value="72000000">K/3</option></select></label></div>
+<div class="out" id="tOut">Masukkan nominal.</div><button class="copy" data-from="tOut">Salin</button> <button class="primary" id="tSave">Simpan ke riwayat</button>
+<p class="hint">Estimasi, bukan nasihat pajak. PPh 21 memakai tarif Pasal 17; potongan bulanan TER dan tambahan tarif tanpa NPWP belum dihitung.</p></section></div>
+<div class="page" id="p-pisah" hidden><h2 class="title">Pemisahan Nominal</h2><section><div class="form"><label>Total nominal<input class="money" id="st" inputmode="numeric"></label></div><div id="parts"></div>
+<button id="addPart">Tambah bagian</button><div class="out" id="sOut"></div><button class="copy" data-from="sOut">Salin</button> <button class="primary" id="sSave">Simpan ke riwayat</button></section>
+<template id="partT"><div class="form"><input placeholder="Keterangan"><input class="money" inputmode="numeric" placeholder="Nominal"><select><option value="0">Tanpa pajak</option><option value="11">PPN (efektif 11%)</option><option value="1.5">PPh 22 (1,5%)</option><option value="2">PPh 23 jasa/sewa (2%)</option><option value="15">PPh 23 dividen/bunga/royalti (15%)</option></select><button>Hapus bagian</button></div></template></div>
+<div class="page" id="p-riwayat" hidden><h2 class="title">Riwayat</h2><section><div class="form"><input id="q" type="search" placeholder="Cari perhitungan"><select id="ft"><option value="">Semua jenis</option><option>Kalkulator</option><option>Pajak</option><option>Pemisahan</option></select><button id="wipe">Hapus riwayat</button></div><ul id="history"></ul></section></div>
+<div class="page" id="p-transaksi" hidden><h2 class="title">Transaksi</h2><section><div class="form"><label>Tanggal<input type="date" id="xd"></label><label>Keterangan<input id="xk"></label><label>Jenis<select id="xj"><option>Pemasukan</option><option>Pengeluaran</option></select></label><label>Nominal<input class="money" id="xn" inputmode="numeric"></label><label>Pajak<select id="xp"><option value="0">Tanpa pajak</option><option value="11">PPN (efektif 11%)</option><option value="1.5">PPh 22 (1,5%)</option><option value="2">PPh 23 jasa/sewa (2%)</option><option value="15">PPh 23 dividen/bunga/royalti (15%)</option></select></label></div>
+<button class="primary" id="xSave">Simpan transaksi</button> <button id="xCancel">Batal</button></section><section class="scroll"><table id="txT"></table></section></div>
+<div class="page" id="p-laporan" hidden><h2 class="title">Laporan</h2><section><div class="form"><label>Bulan (kosong = semua)<input type="month" id="bulan"></label></div><div class="stats" id="rekap"></div><button class="primary" id="export">Ekspor Excel</button></section></div>
+<div class="page" id="p-pengaturan" hidden><h2 class="title">Pengaturan</h2><section><p><button id="theme">Mode gelap</button></p><p class="hint">Data tersimpan hanya di browser ini.</p><button id="reset">Hapus semua data</button></section></div>
+</main></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const input = $('input');
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let degrees = true, justSaved = false;
+
+/* ---------- Mesin hitung ---------- */
+const fmt = n => String(Number(n.toPrecision(12)));
+const tiny = n => Math.abs(n) < 1e-12 ? 0 : n;
+const rad = x => degrees ? x * Math.PI / 180 : x;
+const FN = {
+  sin: x => tiny(Math.sin(rad(x))),
+  cos: x => tiny(Math.cos(rad(x))),
+  tan: x => tiny(Math.cos(rad(x))) === 0 ? NaN : tiny(Math.tan(rad(x))),
+  log: Math.log10, ln: Math.log, sqrt: Math.sqrt, '√': Math.sqrt
+};
+
+function calc(src) {
+  const s = src.toLowerCase().replace(/[×x]/g, '*').replace(/[÷:]/g, '/').replace(/−|–/g, '-')
+    .replace(/,/g, '.').replace(/²/g, '^2').replace(/=\s*$/, '');
+  const re = /\s*(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|sqrt|sin|cos|tan|log|ln|pi|[-+*\/^()%!√πe])/y;
+  const t = [];
+  while (re.lastIndex < s.trimEnd().length) {
+    const m = re.exec(s);
+    if (!m) throw 'Karakter tidak dikenal';
+    t.push(m[1]);
+  }
+  let i = 0;
+  const eat = x => t[i] === x && ++i;
+  const expr = () => { let v = term(); while (t[i] === '+' || t[i] === '-') v = t[i++] === '+' ? v + term() : v - term(); return v; };
+  const term = () => {
+    let v = unary();
+    for (;;) {
+      if (eat('*')) v *= unary();
+      else if (eat('/')) v /= unary();
+      else if (t[i] && (t[i] === '(' || t[i] === 'π' || t[i] === 'pi' || t[i] === 'e' || FN[t[i]])) v *= unary();
+      else return v;
+    }
+  };
+  const unary = () => eat('-') ? -unary() : eat('+') ? unary() : power();
+  const power = () => { const v = postfix(); return eat('^') ? v ** unary() : v; };
+  const postfix = () => {
+    let v = primary();
+    for (;;) {
+      if (eat('%')) v /= 100;
+      else if (eat('!')) {
+        if (v < 0 || v > 170 || !Number.isInteger(v)) throw 'Faktorial hanya 0–170';
+        for (let k = v - 1; k > 1; k--) v *= k;
+        v = v || 1;
+      } else return v;
+    }
+  };
+  const primary = () => {
+    const x = t[i++];
+    if (x === undefined) throw 'Belum lengkap';
+    if (x === '(') { const v = expr(); if (!eat(')') && i < t.length) throw 'Kurung salah'; return v; }
+    if (FN[x]) return FN[x](t[i] === '(' ? primary() : unary());
+    if (x === 'π' || x === 'pi') return Math.PI;
+    if (x === 'e') return Math.E;
+    const n = Number(x);
+    if (Number.isNaN(n)) throw 'Format salah';
+    return n;
+  };
+  const v = expr();
+  if (i < t.length) throw 'Format salah';
+  if (!Number.isFinite(v)) throw 'Tidak terdefinisi';
+  return v;
+}
+
+/* ---------- Hitung langsung, banyak baris ---------- */
+function evaluateAll() {
+  return input.value.split('\n').map(l => l.trim()).filter(Boolean).map(expr => {
+    try { return { expr, total: fmt(calc(expr)) }; }
+    catch (e) { return { expr, error: typeof e === 'string' ? e : 'Format salah' }; }
+  });
+}
+function live() {
+  const rows = evaluateAll();
+  $('results').replaceChildren(...(rows.length ? rows : [{ expr: '', total: '0' }]).map(r => {
+    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
+    a.textContent = r.expr;
+    b.textContent = r.error || r.total;
+    if (r.error) b.className = 'err';
+    li.append(a, b);
+    return li;
+  }));
+}
+
+/* ---------- Riwayat ---------- */
+const KEY = 'calculatorPlusHistory';
+// Riwayat versi lama (dihitung berurutan) tetap dibaca
+const history_ = store.get(KEY, []).map(h => h.expr ? h : {
+  expr: h.entries.reduce((a, e) => e.sign ? `(${a} ${e.sign} ${e.value})` : e.value, ''),
+  total: h.total, time: ''
+});
+function renderHistory() {
+  const q = $('q').value.toLowerCase(), f = $('ft').value;
+  const list = [...history_].reverse().filter(h => (!f || (h.type || 'Kalkulator') === f) && (h.expr + h.total + h.time).toLowerCase().includes(q));
+  $('history').replaceChildren(...list.map(h => {
+    const li = document.createElement('li'), b = document.createElement('button'), m = document.createElement('small');
+    m.textContent = `${h.type || 'Kalkulator'} ${h.time}\n${h.expr}`;
+    b.append(m, '= ' + h.total);
+    b.title = 'Pakai di kalkulator';
+    b.onclick = () => { location.hash = 'kalkulator'; setTimeout(() => insert(h.total)); };
+    li.append(b);
+    return li;
+  }));
+  if (!list.length) $('history').textContent = 'Tidak ada data';
+}
+function save() {
+  const ok = evaluateAll().filter(r => !r.error);
+  if (!ok.length) return;
+  const time = new Date().toLocaleString('id-ID');
+  history_.push(...ok.map(r => ({ expr: r.expr, total: r.total, time, type: 'Kalkulator' })));
+  store.set(KEY, history_);
+  renderHistory();
+  if (!input.value.trim().includes('\n')) { input.value = ok[0].total; justSaved = true; live(); }
+}
+
+/* ---------- Input, tombol, keyboard ---------- */
+function insert(text) {
+  if (justSaved && /^[\d.(πe]|^(sin|cos|tan|log|ln|√)/.test(text)) input.value = '';
+  if (justSaved) input.setSelectionRange(input.value.length, input.value.length);
+  justSaved = false;
+  input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
+  input.focus({ preventScroll: true });
+  live();
+}
+function backspace() {
+  const a = input.selectionStart, b = input.selectionEnd;
+  input.setRangeText('', a === b ? Math.max(0, a - 1) : a, b, 'end');
+  justSaved = false;
+  live();
+}
+const clear = () => { input.value = ''; justSaved = false; live(); input.focus(); };
+
+'sin cos tan log ln √ ^ x² ( ) C ⌫ % ! ÷ 7 8 9 π × 4 5 6 e − 1 2 3 ↵ + 0 . ='.split(' ').forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = k;
+  if (/^(sin|cos|tan|log|ln|√|\^|x²|\(|\)|C|⌫|%|!|π|e|↵)$/.test(k)) b.className = 'fn';
+  if ('÷×−+'.includes(k)) b.className = 'op';
+  if (k === '0' || k === '=') b.className = 'wide';
+  if (k === '=') b.classList.add('primary');
+  if (k === '↵') b.title = 'Baris baru';
+  b.onclick = () => {
+    if (k === 'C') clear();
+    else if (k === '⌫') backspace();
+    else if (k === '=') save();
+    else if (k === '↵') { justSaved = false; insert('\n'); }
+    else insert(k === 'x²' ? '²' : /^(sin|cos|tan|log|ln|√)$/.test(k) ? k + '(' : k);
+  };
+  $('keys').append(b);
+});
+
+input.addEventListener('beforeinput', e => {
+  if (justSaved && e.inputType === 'insertText' && /[\d(]/.test(e.data)) input.select();
+  justSaved = false;
+});
+input.addEventListener('input', live);
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $('p-kalkulator').hidden) return;
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' '))) return;
+  if (e.key === 'Escape') clear();
+  else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
+  else if (e.target !== input) {
+    if (e.key.length === 1) { e.preventDefault(); insert(e.key); }
+    else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+  }
+});
+
+/* ---------- Salin & tempel ---------- */
+// Merapikan angka dari Excel, web, atau chat: "Rp 1.250.000,50" -> 1250000.50
+function clean(text) {
+  return text.replace(/\r/g, '').replace(/\t/g, '\n').replace(/\u00a0/g, ' ')
+    .replace(/(rp\.?|idr|\$)\s*([\d.,]+)/gi, (_, c, n) => c === '$' ? n.replace(/,/g, '') : n.replace(/\./g, ''))
+    .replace(/\d{1,3}(\.\d{3})+,\d+|\d{1,3}(\.\d{3}){2,}/g, n => n.replace(/\./g, '').replace(',', '.'))
+    .replace(/\d{1,3}(,\d{3})+\.\d+|\d{1,3}(,\d{3}){2,}/g, n => n.replace(/,/g, ''));
+}
+input.addEventListener('paste', e => {
+  e.preventDefault();
+  insert(clean(e.clipboardData.getData('text')));
+});
+function flash(btn, msg) {
+  const old = btn.dataset.label ||= btn.textContent;
+  btn.textContent = msg;
+  setTimeout(() => btn.textContent = old, 1500);
+}
+$('paste').onclick = async () => {
+  try { insert(clean(await navigator.clipboard.readText())); }
+  catch { input.focus(); flash($('paste'), 'Tekan Ctrl+V'); }
+};
+$('copy').onclick = async () => {
+  const text = evaluateAll().filter(r => !r.error).map(r => r.total).join('\n');
+  if (!text) return flash($('copy'), 'Belum ada hasil');
+  try { await navigator.clipboard.writeText(text); flash($('copy'), 'Tersalin'); }
+  catch { flash($('copy'), 'Gagal menyalin'); }
+};
+
+/* ---------- Tema ---------- */
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme').textContent = dark ? 'Mode terang' : 'Mode gelap';
+  store.set('calculatorPlusDark', dark);
+}
+$('theme').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
+$('angle').onclick = () => { degrees = !degrees; $('angle').textContent = degrees ? 'DEG' : 'RAD'; live(); };
+
+setTheme(store.get('calculatorPlusDark', false));
+renderHistory(); live();
+
+/* ---------- FinCalc ---------- */
+const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const num = el => Number(el.value.replace(/\D/g, ''));
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('money')) e.target.value = e.target.value.replace(/\D/g, '') && num(e.target).toLocaleString('id-ID');
+}, true);
+function words(n) {
+  const a = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  const j = (x, y) => (x + ' ' + y).trim();
+  if (n < 12) return a[n];
+  if (n < 20) return a[n - 10] + ' belas';
+  if (n < 100) return j(a[Math.floor(n / 10)] + ' puluh', words(n % 10));
+  if (n < 200) return j('seratus', words(n - 100));
+  if (n < 1000) return j(a[Math.floor(n / 100)] + ' ratus', words(n % 100));
+  if (n < 2000) return j('seribu', words(n - 1000));
+  for (const [v, name] of [[1e12, 'triliun'], [1e9, 'miliar'], [1e6, 'juta'], [1e3, 'ribu']])
+    if (n >= v) return j(words(Math.floor(n / v)) + ' ' + name, words(n % v));
+}
+$('tb').addEventListener('input', () => {
+  const n = num($('tb'));
+  $('tbOut').textContent = !$('tb').value ? '-' : n >= 1e15 ? 'Maksimal di bawah seribu triliun' : (words(n) || 'nol') + ' rupiah';
+});
+function record(type, expr, total) {
+  history_.push({ type, expr, total, time: new Date().toLocaleString('id-ID') });
+  store.set(KEY, history_);
+  renderHistory();
+}
+$('q').oninput = $('ft').onchange = renderHistory;
+$('wipe').onclick = () => { if (confirm('Hapus semua riwayat?')) { history_.length = 0; store.set(KEY, history_); renderHistory(); } };
+document.querySelectorAll('.copy').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.from).textContent); flash(b, 'Tersalin'); }
+  catch { flash(b, 'Gagal menyalin'); }
+});
+
+/* Pajak */
+function pasal17(pkp) {
+  let tax = 0, low = 0;
+  for (const [top, r] of [[60e6, .05], [250e6, .15], [500e6, .25], [5e9, .3], [Infinity, .35]]) {
+    if (pkp > low) tax += (Math.min(pkp, top) - low) * r;
+    low = top;
+  }
+  return tax;
+}
+const RATES = { 22: [['1.5', '1,5% (bendahara/umum)'], ['2.5', '2,5% (impor dengan API)'], ['7.5', '7,5% (impor tanpa API)']], 23: [['2', '2% (jasa dan sewa)'], ['15', '15% (dividen, bunga, royalti, hadiah)']] };
+let taxResult = null;
+function tax() {
+  const j = $('tj').value, n = num($('tn'));
+  $('lr').hidden = !RATES[j]; $('lp').hidden = j !== '21p';
+  let t, text;
+  if (j === 'ppn') { const dpp = n * 11 / 12; t = dpp * .12; text = `DPP nilai lain (11/12): ${rp(dpp)}\nPPN 12%: ${rp(t)}\nTotal dengan PPN: ${rp(n + t)}`; }
+  else if (j === '21p') {
+    const net = n - Math.min(n * .05, 6e6), pkp = Math.floor(Math.max(0, net - $('tp').value) / 1000) * 1000;
+    t = pasal17(pkp); text = `Neto setahun (setelah biaya jabatan): ${rp(net)}\nPKP: ${rp(pkp)}\nPPh 21 setahun: ${rp(t)}\nRata-rata per bulan: ${rp(t / 12)}`;
+  } else if (j === '21b') { t = pasal17(n * .5); text = `DPP (50% bruto): ${rp(n / 2)}\nPPh 21: ${rp(t)}\nDiterima: ${rp(n - t)}`; }
+  else { t = n * $('tr').value / 100; text = `DPP: ${rp(n)}\nPPh ${j} ${$('tr').value.replace('.', ',')}%: ${rp(t)}\nSetelah dipotong/dipungut: ${j === '22' ? rp(n + t) + ' (dibayar termasuk PPh 22)' : rp(n - t)}`; }
+  $('tOut').textContent = n ? text : 'Masukkan nominal.';
+  taxResult = n ? [`${$('tj').selectedOptions[0].text} dari ${rp(n)}`, rp(t)] : null;
+}
+$('tj').onchange = () => { $('tr').replaceChildren(...(RATES[$('tj').value] || []).map(([v, l]) => new Option(l, v))); tax(); };
+$('tn').oninput = $('tr').onchange = $('tp').onchange = tax;
+$('tSave').onclick = () => { if (taxResult) { record('Pajak', ...taxResult); flash($('tSave'), 'Tersimpan'); } };
+
+/* Pemisahan nominal */
+let splitOk = false;
+function split() {
+  const total = num($('st'));
+  let sum = 0, taxes = 0;
+  const lines = [...$('parts').children].map((row, i) => {
+    const [name, amount, rate] = row.querySelectorAll('input,select'), n = num(amount), t = n * rate.value / 100;
+    sum += n; taxes += t;
+    return `${name.value || 'Bagian ' + (i + 1)}: ${rp(n)}, pajak ${rp(t)}`;
+  });
+  splitOk = total > 0 && sum === total;
+  const check = !total ? 'Isi total nominal.' : splitOk ? 'Valid: jumlah bagian sama dengan total.' : sum < total ? `Belum dialokasikan ${rp(total - sum)}` : `Melebihi total ${rp(sum - total)}`;
+  $('sOut').textContent = [...lines, `Total pajak: ${rp(taxes)}`, check].join('\n');
+}
+function addPart() {
+  const row = $('partT').content.firstElementChild.cloneNode(true);
+  row.querySelector('button').onclick = () => { row.remove(); split(); };
+  $('parts').append(row); split();
+}
+$('addPart').onclick = addPart;
+$('p-pisah').addEventListener('input', split);
+$('sSave').onclick = () => {
+  if (!splitOk) return flash($('sSave'), 'Total belum cocok');
+  record('Pemisahan', $('sOut').textContent, rp(num($('st'))));
+  flash($('sSave'), 'Tersimpan');
+};
+
+/* Transaksi, dashboard, laporan */
+let tx = store.get('fincalcTx', []), editing = null;
+const taxOf = x => Math.round(x.n * x.p / 100);
+const sorted = list => [...list].sort((a, b) => b.d.localeCompare(a.d));
+function table(el, list, actions) {
+  el.replaceChildren();
+  const add = (cells, tag) => { const tr = el.insertRow(); cells.forEach(c => { const td = document.createElement(tag); td.append(c); tr.append(td); }); };
+  if (!list.length) return add(['Belum ada transaksi'], 'td');
+  add(['Tanggal', 'Keterangan', 'Jenis', 'Nominal', 'Pajak', ...(actions ? ['Aksi'] : [])], 'th');
+  list.forEach(x => {
+    const cells = [x.d, x.k, x.j, rp(x.n), rp(taxOf(x))];
+    if (actions) {
+      const box = document.createElement('span');
+      for (const [label, fn] of [['Edit', () => edit(x)], ['Hapus', () => { if (confirm('Hapus transaksi ini?')) { tx = tx.filter(y => y !== x); if (editing === x) resetForm(); commit(); } }]]) {
+        const b = document.createElement('button'); b.textContent = label; b.onclick = fn; box.append(b, ' ');
+      }
+      cells.push(box);
+    }
+    add(cells, 'td');
+  });
+}
+function stats(el, list) {
+  const sum = j => list.filter(x => x.j === j).reduce((a, x) => a + x.n, 0), inc = sum('Pemasukan'), out = sum('Pengeluaran');
+  el.replaceChildren(...[['Jumlah transaksi', list.length], ['Pemasukan', rp(inc)], ['Pengeluaran', rp(out)], ['Selisih', rp(inc - out)], ['Total pajak', rp(list.reduce((a, x) => a + taxOf(x), 0))]].map(([l, v]) => {
+    const d = document.createElement('div'), b = document.createElement('b');
+    b.textContent = v; d.append(l, b); return d;
+  }));
+}
+const period = () => sorted(tx.filter(x => x.d.startsWith($('bulan').value)));
+function render() {
+  table($('txT'), sorted(tx), true);
+  table($('recent'), sorted(tx).slice(0, 5));
+  stats($('stats'), tx);
+  stats($('rekap'), period());
+}
+function commit() { store.set('fincalcTx', tx); render(); }
+function resetForm() {
+  editing = null;
+  $('xk').value = $('xn').value = ''; $('xp').value = '0';
+  $('xd').value = new Date().toLocaleDateString('sv-SE');
+  $('xSave').textContent = 'Simpan transaksi';
+}
+function edit(x) {
+  editing = x;
+  $('xd').value = x.d; $('xk').value = x.k; $('xj').value = x.j; $('xn').value = x.n.toLocaleString('id-ID'); $('xp').value = x.p;
+  $('xSave').textContent = 'Simpan perubahan';
+  scrollTo(0, 0);
+}
+$('xSave').onclick = () => {
+  const x = { d: $('xd').value, k: $('xk').value.trim(), j: $('xj').value, n: num($('xn')), p: $('xp').value };
+  if (!x.d || !x.k || !x.n) return alert('Isi tanggal, keterangan, dan nominal.');
+  if (editing) Object.assign(editing, x); else tx.push(x);
+  resetForm(); commit();
+};
+$('xCancel').onclick = resetForm;
+$('bulan').onchange = render;
+$('export').onclick = () => {
+  if (!window.XLSX) return flash($('export'), 'Perlu internet');
+  const wb = XLSX.utils.book_new();
+  const sheet = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+  sheet('Transaksi', [['Tanggal', 'Keterangan', 'Jenis', 'Nominal', 'Tarif %', 'Pajak'], ...period().map(x => [x.d, x.k, x.j, x.n, +x.p, taxOf(x)])]);
+  sheet('Riwayat', [['Jenis', 'Waktu', 'Perhitungan', 'Hasil'], ...history_.map(h => [h.type || 'Kalkulator', h.time, h.expr, h.total])]);
+  XLSX.writeFile(wb, 'laporan-fincalc.xlsx');
+};
+$('reset').onclick = () => {
+  if (!confirm('Hapus semua riwayat dan transaksi?')) return;
+  history_.length = 0; tx = []; store.set(KEY, []); resetForm(); commit(); renderHistory();
+};
+function route() {
+  const id = $('p-' + location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'p-' + id);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + id));
+}
+addEventListener('hashchange', route);
+resetForm(); addPart(); addPart(); tax(); render(); route();
+</script>
+</body>
+</html>
