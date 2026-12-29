@@ -57,6 +57,12 @@ header{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:10px 18px;
 [hidden]{display:none!important}
 .ubah{display:flex;gap:4px;margin:4px}
 .ubah input,#tambahKol{min-width:0;flex:1;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 8px}
+.row{display:flex;align-items:center;gap:2px}
+.row .col{flex:1;min-width:0}
+.row>input{min-width:0;flex:1;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 8px}
+.pensil{flex:none;padding:4px 6px;color:var(--mut)}
+.judulapp{display:flex;align-items:flex-start;margin-bottom:24px}
+.judulapp h1{flex:1;min-width:0;margin-bottom:0;overflow-wrap:anywhere}
 h1[contenteditable=true]{background:var(--card);outline:1px dashed #9a9484;border-radius:6px}
 .chip{display:inline-block;background:var(--side);border-radius:99px;padding:2px 10px;margin:4px;font-size:13px}
 .foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mut);border-top:1px solid var(--line);margin-top:20px;padding-top:10px}
@@ -86,7 +92,7 @@ body.buka .nav{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0005}
 <body>
 <div class="app">
 <div class="nav">
-  <aside class="side"><h1>Catatan Pekerjaan</h1><div id="daftarKol"></div></aside>
+  <aside class="side"><div class="judulapp"><h1>Catatan Pekerjaan</h1><button class="pensil" id="ubahJudul" title="Edit judul" aria-label="Edit judul">✎</button></div><div id="daftarKol"></div></aside>
   <section class="list">
     <h2 id="judulDaftar"></h2>
     <div class="search"><input type="text" id="cari" placeholder="Saring menurut judul" aria-label="Cari catatan"><button id="btnCari">Cari</button></div>
@@ -140,7 +146,8 @@ body.buka .nav{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0005}
 <script>
 const $=id=>document.getElementById(id);
 let notes=[],kolList=["Inbox"],aktifKol="Semua Nota",urut="baru",cur=null,files=[],dirty=false,preview=false;
-let tanda={fav:[],arsip:[]},editKol=false,hapusKol=null;
+let tanda={fav:[],arsip:[]},editKol=null,hapusKol=null,label={};
+try{label=JSON.parse(localStorage.getItem("catatan-label"))||{}}catch(e){}
 try{const s=JSON.parse(localStorage.getItem("catatan-v1")||"null");if(s){notes=s.notes||[];kolList=s.kolList||kolList}}catch(e){}
 try{tanda=JSON.parse(localStorage.getItem("catatan-tanda"))||tanda}catch(e){}
 function persist(){try{localStorage.setItem("catatan-v1",JSON.stringify({notes,kolList}));return true}catch(e){return false}}
@@ -149,13 +156,14 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const status=t=>$("status").textContent=t;
+const nama=k=>label[k]||(k==="*fav"?"Favorit":k==="*baru"?"Terbaru":k==="*arsip"?"Arsip":k);
 
 function hitung(){const t=$("isi").value,k=(t.match(/\S+/g)||[]).length;
   $("hitung").textContent=`${k} kata, ${t.length} karakter, ${t.split("\n").length} baris`}
 let jeda;
 function tandaiKotor(){dirty=true;status("Menyimpan…");hitung();clearTimeout(jeda);jeda=setTimeout(amankan,800)}
 function lampiran(){$("lampiran").innerHTML=files.map(f=>`<span class="chip">📎 ${esc(f)}</span>`).join("")}
-function koleksiSelect(){$("koleksi").innerHTML=kolList.map(k=>`<option>${esc(k)}</option>`).join("")+'<option value="__baru">＋ Koleksi baru…</option>'}
+function koleksiSelect(){$("koleksi").innerHTML=kolList.map(k=>`<option value="${esc(k)}">${esc(nama(k))}</option>`).join("")+'<option value="__baru">＋ Koleksi baru…</option>'}
 function markah(s){return esc(s)
   .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g,'<img alt="$1" src="$2">')
   .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
@@ -178,24 +186,23 @@ function simpan(){
 const amankan=()=>{if(dirty&&(cur||$("judul").value||$("isi").value||files.length))simpan()};
 
 const saring={"Semua Nota":n=>true,"*fav":n=>tanda.fav.includes(n.id),"*baru":n=>Date.now()-n.t<6048e5,"*arsip":n=>true};
-const namaSaring={"Semua Nota":"Semua Nota","*fav":"Favorit","*baru":"Terbaru","*arsip":"Arsip"};
 const cocok=(n,k)=>(k==="*arsip")===tanda.arsip.includes(n.id)&&(saring[k]?saring[k](n):n.kol===k);
 function render(){
-  const tombol=(k,label)=>`<button class="col ${k===aktifKol?"on":""}" data-k="${esc(k)}">${esc(label)}<small>${notes.filter(n=>cocok(n,k)).length}</small></button>`;
   const warna=["#78866b","#b08068","#647a8c","#83697f"];
-  const daftarKoleksi=editKol
-    ?kolList.map(k=>k==="Inbox"?tombol(k,k):`<div class="ubah"><input value="${esc(k)}" data-lama="${esc(k)}" aria-label="Nama koleksi"><button data-hapus="${esc(k)}" title="Hapus koleksi">${hapusKol===k?"Yakin?":"✕"}</button></div>`).join("")+'<div class="ubah"><input id="tambahKol" placeholder="Koleksi baru, tekan Enter"></div>'
-    :kolList.map((k,i)=>tombol(k,k).replace('">',`"><span style="color:${warna[i%4]}">●</span>`)).join("");
+  const baris=(k,titik="")=>editKol===k
+    ?`<div class="row"><input value="${esc(nama(k))}" data-k="${esc(k)}" aria-label="Nama baru">${kolList.includes(k)&&k!=="Inbox"?`<button class="pensil" data-hapus="${esc(k)}" title="Hapus koleksi">${hapusKol===k?"Yakin?":"🗑"}</button>`:""}<button class="pensil" data-oke="1" title="Selesai">✓</button></div>`
+    :`<div class="row"><button class="col ${k===aktifKol?"on":""}" data-k="${esc(k)}">${titik}${esc(nama(k))}<small>${notes.filter(n=>cocok(n,k)).length}</small></button><button class="pensil" data-edit="${esc(k)}" title="Edit ${esc(nama(k))}" aria-label="Edit ${esc(nama(k))}">✎</button></div>`;
   if(!document.activeElement.matches("#daftarKol input"))
-    $("daftarKol").innerHTML=Object.entries(namaSaring).map(([k,l])=>tombol(k,l)).join("")+'<div class="sub">Koleksi</div>'+daftarKoleksi+
-      `<button class="col" id="kelola">${editKol?"✓ Selesai":"✎ Edit judul & koleksi"}</button>`;
-  $("judulDaftar").textContent=namaSaring[aktifKol]||aktifKol;
+    $("daftarKol").innerHTML=["Semua Nota","*fav","*baru","*arsip"].map(k=>baris(k)).join("")+'<div class="sub">Koleksi</div>'+
+      kolList.map((k,i)=>baris(k,`<span style="color:${warna[i%4]}">●</span>`)).join("")+
+      (editKol==="+"?'<div class="row"><input id="tambahKol" placeholder="Nama, tekan Enter"><button class="pensil" data-oke="1" title="Selesai">✓</button></div>':'<button class="col" data-edit="+">＋ Koleksi baru</button>');
+  $("judulDaftar").textContent=nama(aktifKol);
   const q=$("cari").value.trim().toLowerCase();
   const l=notes.filter(n=>cocok(n,aktifKol)&&n.judul.toLowerCase().includes(q))
     .sort(urut==="judul"?(a,b)=>a.judul.localeCompare(b.judul):(a,b)=>b.t-a.t);
-  $("daftar").innerHTML=l.length?l.map(n=>`<button class="item ${n.id===cur?"on":""}" data-id="${n.id}"><b>${esc(n.judul)}</b><p>${esc(n.isi.slice(0,120))}</p><small>${fmt(n.t)}, ${esc(n.kol)}</small></button>`).join(""):'<div class="empty">Belum ada catatan di sini.</div>';
+  $("daftar").innerHTML=l.length?l.map(n=>`<button class="item ${n.id===cur?"on":""}" data-id="${n.id}"><b>${esc(n.judul)}</b><p>${esc(n.isi.slice(0,120))}</p><small>${fmt(n.t)}, ${esc(nama(n.kol))}</small></button>`).join(""):'<div class="empty">Belum ada catatan di sini.</div>';
   const n=notes.find(x=>x.id===cur);
-  $("remah").textContent=n?n.kol+" › "+n.judul:"Catatan baru";
+  $("remah").textContent=n?nama(n.kol)+" › "+n.judul:"Catatan baru";
   $("fav").textContent=tanda.fav.includes(cur)?"★":"☆";
   $("arsip").textContent=tanda.arsip.includes(cur)?"Keluarkan dari arsip":"Arsipkan"}
 
@@ -256,28 +263,35 @@ $("daftar").onclick=e=>{const i=e.target.closest(".item");if(!i)return;amankan()
 const judulApp=document.querySelector("h1");
 try{judulApp.textContent=localStorage.getItem("catatan-judul")||judulApp.textContent}catch(e){}
 judulApp.oninput=()=>{try{localStorage.setItem("catatan-judul",judulApp.textContent.trim())}catch(e){}};
-judulApp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();judulApp.blur()}};
-judulApp.onblur=()=>{if(!judulApp.textContent.trim())judulApp.textContent="Catatan Pekerjaan"};
-const namaSah=n=>n&&!kolList.includes(n)&&!namaSaring[n]&&n!=="__baru";
+judulApp.onkeydown=e=>{if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();e.stopPropagation();judulApp.blur()}};
+judulApp.onblur=()=>{judulApp.contentEditable=false;if(!judulApp.textContent.trim())judulApp.textContent="Catatan Pekerjaan"};
+$("ubahJudul").onclick=()=>{judulApp.contentEditable=true;judulApp.focus();getSelection().selectAllChildren(judulApp)};
+const namaSah=n=>n&&!saring[n]&&n!=="__baru"&&n!=="+"&&!["Semua Nota","*fav","*baru","*arsip",...kolList].some(k=>k===n||nama(k)===n);
+function simpanLabel(){try{localStorage.setItem("catatan-label",JSON.stringify(label))}catch(e){}}
 // lama -> baru pada catatan, filter aktif, dan pilihan "Pindah ke"
 function pindahKol(lama,baru){const pilih=$("koleksi").value;
   notes.forEach(n=>{if(n.kol===lama)n.kol=baru});
   if(aktifKol===lama)aktifKol=baru;
   persist();koleksiSelect();$("koleksi").value=pilih===lama?baru:pilih}
-$("daftarKol").onchange=e=>{const i=e.target,lama=i.dataset.lama;if(!lama)return;
-  const baru=i.value.trim();if(!namaSah(baru)){i.value=lama;return}
-  kolList[kolList.indexOf(lama)]=baru;pindahKol(lama,baru);
-  i.dataset.lama=baru;i.nextElementSibling.dataset.hapus=baru};
-$("daftarKol").onkeydown=e=>{if(e.key!=="Enter")return;const i=e.target;if(!i.matches("input"))return;
-  if(i.id==="tambahKol"){const n=i.value.trim();if(namaSah(n)){kolList.push(n);persist();koleksiSelect();
-    const lama=notes.find(x=>x.id===cur);if(lama)$("koleksi").value=lama.kol}}
-  i.blur();render()};
-$("daftarKol").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  const h=b.dataset.hapus;
-  if(h){if(hapusKol!==h){hapusKol=h}else{kolList=kolList.filter(x=>x!==h);pindahKol(h,"Inbox");
-      if(aktifKol==="Inbox")aktifKol="Semua Nota";hapusKol=null}render();return}
-  if(b.id==="kelola"){editKol=!editKol;hapusKol=null;judulApp.contentEditable=editKol;render();return}
-  aktifKol=b.dataset.k;render()};
+// Menu bawaan dan Inbox hanya ganti label; koleksi lain ganti nama
+$("daftarKol").onchange=e=>{const i=e.target,k=i.dataset.k;if(!k)return;
+  const baru=i.value.trim();if(!namaSah(baru)){i.value=nama(k);return}
+  if(kolList.includes(k)&&k!=="Inbox"){kolList[kolList.indexOf(k)]=baru;editKol=i.dataset.k=baru;
+    const h=i.parentNode.querySelector("[data-hapus]");if(h)h.dataset.hapus=baru;pindahKol(k,baru)}
+  else{label[k]=baru;simpanLabel();const v=$("koleksi").value;koleksiSelect();$("koleksi").value=v}};
+function tutupEdit(){editKol=hapusKol=null;document.activeElement.blur();render()}
+$("daftarKol").onkeydown=e=>{const i=e.target;if(!i.matches("input"))return;
+  if(e.key==="Escape"){e.stopPropagation();i.value=i.defaultValue;tutupEdit()}
+  if(e.key!=="Enter")return;
+  if(i.id==="tambahKol"){const n=i.value.trim();if(namaSah(n)){kolList.push(n);persist();const v=$("koleksi").value;koleksiSelect();$("koleksi").value=v}}
+  tutupEdit()};
+$("daftarKol").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.oke){const i=$("tambahKol");if(i){const n=i.value.trim();if(namaSah(n)){kolList.push(n);persist();const v=$("koleksi").value;koleksiSelect();$("koleksi").value=v}}tutupEdit();return}
+  if(d.hapus){const h=d.hapus;if(hapusKol!==h){hapusKol=h;document.activeElement.blur()}
+    else{kolList=kolList.filter(x=>x!==h);pindahKol(h,"Inbox");editKol=hapusKol=null}render();return}
+  if(d.edit){editKol=d.edit;hapusKol=null;document.activeElement.blur();render();
+    const i=$("daftarKol").querySelector("input");i.focus();i.select();return}
+  aktifKol=d.k;render()};
 window.addEventListener("pagehide",amankan);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)amankan()});
 muat(null);
