@@ -55,26 +55,32 @@ textarea{width:100%;background:none;border:0;padding:0;font-size:22px;line-heigh
 @media(max-width:1050px){.calc{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.app{display:block}nav{display:flex;overflow-x:auto}main{padding:12px}.keys{gap:5px}details{display:none}.filters{grid-template-columns:1fr;gap:10px}
 #history li{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:12px}#history .ex,#history .pill{grid-column:1/-1;border:0;padding-left:0}#history .pill{padding:8px 12px}}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}.ok{background:var(--gbg);color:var(--green);padding:14px;border-radius:10px;font-weight:800;margin-bottom:12px}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:13px;border-bottom:1px solid var(--line)}.res div:last-child{background:var(--gbg);color:var(--green);font-size:19px}.res{margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button{min-width:140px;padding:14px}.ck{display:flex;gap:8px;align-items:center}.act{justify-content:space-between;margin-top:14px}
+#parts input{width:140px}.range{justify-content:flex-end}#stats small{color:var(--muted);font-size:11px}.chart{width:100%;height:auto}.chart text{font-size:11px;fill:var(--muted);stroke:none}
+#donut{width:170px;height:170px;border-radius:50%;margin:14px auto;display:grid;place-items:center;position:relative}#donut::before{content:"";position:absolute;inset:24px;border-radius:50%;background:var(--card)}#donut b{position:relative;font-size:14px}
+#legend li{list-style:none;display:flex;justify-content:space-between;padding:6px 0}#legend b{color:var(--text)}.go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.go a{border:1px solid var(--line);border-radius:12px;padding:20px 12px;color:var(--text);font-weight:800;text-decoration:none}
+#th3 td,#sh3 td{white-space:pre-line}
+@media(max-width:1050px){.two{grid-template-columns:minmax(0,1fr)}}
+@media print{aside,.top,.tabs,button,#p-pajak .two>section:first-child,#p-pajak>section{display:none!important}}
 </style>
 </head>
 <body>
 <div class="app"><aside><div class="logo"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/></svg><div><h1>FinCalc</h1><small>FINANCIAL MANAGEMENT SYSTEM</small></div></div><nav><a href="#dashboard"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v11h14V10"/></svg>Dashboard</a><a href="#kalkulator"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/></svg>Kalkulator</a><a href="#pajak"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h4"/></svg>Kalkulator Pajak</a><a href="#pisah"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>Pemisahan Nominal</a><a href="#riwayat"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5M12 8v4l3 2"/></svg>Riwayat</a><a href="#transaksi"><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 10h18"/></svg>Transaksi</a><a href="#laporan"><svg viewBox="0 0 24 24"><path d="M5 20v-5M12 20V9M19 20V4"/></svg>Laporan</a><a href="#pengaturan"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>Pengaturan</a></nav></aside>
 <main>
 <div class="top"><div><h2 id="title"></h2><p id="sub"></p></div><button id="theme" aria-label="Ganti mode gelap"></button><details><summary>FinCalc User</summary><a href="#pengaturan">Pengaturan</a></details></div>
-<div class="page" id="p-dashboard" hidden><div class="stats" id="stats"></div><section><h2>Transaksi terbaru</h2><div class="scroll"><table id="recent"></table></div></section></div>
+<div class="page" id="p-dashboard" hidden><div class="row range"><input type="date" id="d1" aria-label="Dari">–<input type="date" id="d2" aria-label="Sampai"></div><div class="stats" id="stats"></div>
+<div class="two"><section><h2>Tren Transaksi</h2><p class="hint"><b style="color:var(--blue)">● Pemasukan</b> <b style="color:#4db2ff">● Pengeluaran</b></p><div id="trend"></div></section><section><h2>Komposisi Pajak</h2><div id="donut"></div><ul id="legend"></ul></section></div>
+<div class="two"><section><div class="row"><h2>Transaksi Terbaru</h2><a href="#transaksi">Lihat Semua →</a></div><div class="scroll"><table id="recent"></table></div></section><section><h2>Akses Cepat</h2><div class="go"><a href="#kalkulator">Kalkulator</a><a href="#pajak">Kalkulator Pajak</a><a href="#pisah">Pemisahan Nominal</a><a href="#transaksi">+ Tambah Transaksi</a></div></section></div></div>
 <div class="page" id="p-kalkulator" hidden><section><div class="row"><h2><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/></svg>Perhitungan</h2><button id="paste">Tempel</button><button id="copy">Salin hasil</button></div>
 <div class="calc"><div><div class="screen"><textarea id="input" rows="1" spellcheck="false" aria-label="Perhitungan, satu per baris" placeholder="Ketik atau tempel hitungan"></textarea><ul id="results" aria-live="polite"></ul></div>
 <div class="keys" id="keys"></div><p class="hint">Enter atau = : simpan. Shift+Enter: baris baru. Esc: bersihkan.</p></div>
 <div class="quick"><a href="#riwayat"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5M12 8v4l3 2"/></svg>Riwayat Cepat<span>›</span></a><ul id="quick"></ul></div></div></section>
 <section><div class="row"><h2><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h4"/></svg>Terbilang</h2></div><div class="tb"><span><input class="money" id="tb" inputmode="numeric" placeholder="Nominal (Rp)"><button id="tbClear" aria-label="Kosongkan">×</button></span><button class="primary" id="tbGo">↻ Ubah ke Terbilang</button></div><div class="out" id="tbOut">-</div><button class="copy" data-from="tbOut">Salin</button></section></div>
-<div class="page" id="p-pajak" hidden><section><div class="form"><label>Jenis pajak<select id="tj"><option value="ppn">PPN</option><option value="21p">PPh 21 pegawai tetap (setahun)</option><option value="21b">PPh 21 bukan pegawai</option><option value="22">PPh 22</option><option value="23">PPh 23</option></select></label>
-<label>Nominal bruto / DPP<input class="money" id="tn" inputmode="numeric"></label>
-<label id="lr">Tarif<select id="tr"></select></label><label id="lp">Status PTKP<select id="tp"><option value="54000000">TK/0</option><option value="58500000">TK/1 atau K/0</option><option value="63000000">TK/2 atau K/1</option><option value="67500000">TK/3 atau K/2</option><option value="72000000">K/3</option></select></label></div>
-<div class="out" id="tOut">Masukkan nominal.</div><button class="copy" data-from="tOut">Salin</button> <button class="primary" id="tSave">Simpan ke riwayat</button>
-<p class="hint">Estimasi, bukan nasihat pajak. PPh 21 memakai tarif Pasal 17; potongan bulanan TER dan tambahan tarif tanpa NPWP belum dihitung.</p></section></div>
-<div class="page" id="p-pisah" hidden><section><div class="form"><label>Total nominal<input class="money" id="st" inputmode="numeric"></label></div><div id="parts"></div>
-<button id="addPart">Tambah bagian</button><div class="out" id="sOut"></div><button class="copy" data-from="sOut">Salin</button> <button class="primary" id="sSave">Simpan ke riwayat</button></section>
-<template id="partT"><div class="form"><input placeholder="Keterangan"><input class="money" inputmode="numeric" placeholder="Nominal"><select><option value="0">Tanpa pajak</option><option value="11">PPN (efektif 11%)</option><option value="1.5">PPh 22 (1,5%)</option><option value="2">PPh 23 jasa/sewa (2%)</option><option value="15">PPh 23 dividen/bunga/royalti (15%)</option></select><button>Hapus bagian</button></div></template></div>
+<div class="page" id="p-pajak" hidden><div class="tabs" id="tabs"><button data-t="ppn">PPN</button><button data-t="21">PPh 21</button><button data-t="22">PPh 22</button><button data-t="23">PPh 23</button></div>
+<div class="two"><section><h2 id="th"></h2><div class="row" id="mode"><label class="ck"><input type="radio" name="m" value="dpp" checked>Hitung PPN dari DPP</label><label class="ck"><input type="radio" name="m" value="bruto">Pisahkan dari Nilai Bruto</label></div><div class="form"><label>Nominal (Rp)<input class="money" id="tn" inputmode="numeric"></label><label id="lr">Tarif<select id="tr"></select></label><label id="lp">Status PTKP<select id="tp"><option value="54000000">TK/0</option><option value="58500000">TK/1 atau K/0</option><option value="63000000">TK/2 atau K/1</option><option value="67500000">TK/3 atau K/2</option><option value="72000000">K/3</option></select></label></div><p class="hint">Estimasi, bukan nasihat pajak. PPh 21 memakai tarif Pasal 17 (TER belum dihitung).</p><div class="row act"><button id="tReset">↻ Reset</button><button class="primary" id="tGo">Hitung</button></div></section><section><div class="ok">✓ Hasil Perhitungan</div><div id="tOut" class="res"></div><div class="row"><button class="copy" data-from="tOut">Salin Hasil</button><button id="tOutSave">Simpan ke Riwayat</button><button id="pdf">Ekspor PDF</button></div></section></div><section><div class="row"><h2>Riwayat Perhitungan Pajak</h2><a href="#riwayat" data-f="Pajak">Lihat Semua →</a></div><div class="scroll"><table id="th3"></table></div></section></div>
+<div class="page" id="p-pisah" hidden><div class="two"><section><h2>Input Pemisahan</h2><div class="form"><label>Total Nominal (Rp)<input class="money" id="st" inputmode="numeric"></label><label class="ck"><input type="checkbox" id="cn" checked>PPN (11%)</label><label class="ck"><input type="checkbox" id="ch">PPh 23 (2%)</label></div><div class="scroll"><table><thead><tr><th>No.<th>Keterangan<th>Nominal<th>PPN<th>PPh 23<th>Total<th></thead><tbody id="parts"></tbody></table></div><button id="addPart">+ Tambah Bagian</button><p class="hint" id="chk"></p><div class="row act"><button id="sReset">↻ Reset</button><button class="primary" id="sGo">Hitung</button></div></section><section><div class="ok">✓ Hasil Pemisahan</div><div id="sOut" class="res"></div><div class="row"><button class="copy" data-from="sOut">Salin Hasil</button><button id="sOutSave">Simpan ke Riwayat</button><button id="xls">Ekspor Excel</button></div></section></div><section><div class="row"><h2>Riwayat Pemisahan Nominal</h2><a href="#riwayat" data-f="Pemisahan">Lihat Semua →</a></div><div class="scroll"><table id="sh3"></table></div></section></div>
 <div class="page" id="p-riwayat" hidden><section><div class="row"><span class="badge"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5M12 8v4l3 2"/></svg></span><h2><div>Riwayat<p class="hint">Catatan perhitungan sebelumnya</p></div></h2><span class="pill" id="count"></span></div>
 <div class="filters"><input id="q" type="search" placeholder="Cari perhitungan..."><select id="ft" aria-label="Jenis"><option value="">Semua jenis</option><option>Kalkulator</option><option>Pajak</option><option>Pemisahan</option></select><button id="wipe" class="del">Hapus semua</button></div><ul id="history"></ul></section></div>
 <div class="page" id="p-transaksi" hidden><section><div class="form"><label>Tanggal<input type="date" id="xd"></label><label>Keterangan<input id="xk"></label><label>Jenis<select id="xj"><option>Pemasukan</option><option>Pengeluaran</option></select></label><label>Nominal<input class="money" id="xn" inputmode="numeric"></label><label>Pajak<select id="xp"><option value="0">Tanpa pajak</option><option value="11">PPN (efektif 11%)</option><option value="1.5">PPh 22 (1,5%)</option><option value="2">PPh 23 jasa/sewa (2%)</option><option value="15">PPh 23 dividen/bunga/royalti (15%)</option></select></label></div>
@@ -373,7 +379,7 @@ function record(type, expr, total) {
 $('q').oninput = $('ft').onchange = renderHistory;
 $('wipe').onclick = () => { if (confirm('Hapus semua riwayat?')) { history_.length = 0; store.set(KEY, history_); renderHistory(); } };
 document.querySelectorAll('.copy').forEach(b => b.onclick = async () => {
-  try { await navigator.clipboard.writeText($(b.dataset.from).textContent); flash(b, 'Tersalin'); }
+  try { await navigator.clipboard.writeText($(b.dataset.from).innerText); flash(b, 'Tersalin'); }
   catch { flash(b, 'Gagal menyalin'); }
 });
 
@@ -386,51 +392,128 @@ function pasal17(pkp) {
   }
   return tax;
 }
-const RATES = { 22: [['1.5', '1,5% (bendahara/umum)'], ['2.5', '2,5% (impor dengan API)'], ['7.5', '7,5% (impor tanpa API)']], 23: [['2', '2% (jasa dan sewa)'], ['15', '15% (dividen, bunga, royalti, hadiah)']] };
-let taxResult = null;
+const RATES = { ppn: [['11', '11%']], 21: [['tetap', 'Pegawai tetap (setahun)'], ['bukan', 'Bukan pegawai']], 22: [['1.5', '1,5%'], ['2.5', '2,5%'], ['7.5', '7,5%']], 23: [['2', '2% (jasa, sewa)'], ['15', '15% (dividen, bunga, royalti)']] };
+let kind = 'ppn', taxResult = null, splitResult = null;
+const lines = (box, rows) => box.replaceChildren(...rows.map(([a, b]) => { const d = el('div', ''); d.append(el('span', '', a), el('b', '', b)); return d; }));
 function tax() {
-  const j = $('tj').value, n = num($('tn'));
-  $('lr').hidden = !RATES[j]; $('lp').hidden = j !== '21p';
-  let t, text;
-  if (j === 'ppn') { const dpp = n * 11 / 12; t = dpp * .12; text = `DPP nilai lain (11/12): ${rp(dpp)}\nPPN 12%: ${rp(t)}\nTotal dengan PPN: ${rp(n + t)}`; }
-  else if (j === '21p') {
+  const n = num($('tn')), r = $('tr').value;
+  let rows, t;
+  if (kind === 'ppn') {
+    const bruto = document.querySelector('[name=m]:checked').value === 'bruto', dpp = bruto ? Math.round(n / 1.11) : n;
+    t = bruto ? n - dpp : Math.round(n * .11);
+    rows = [['DPP', rp(dpp)], ['PPN (11%)', rp(t)], ['Total (DPP + PPN)', rp(dpp + t)]];
+  } else if (kind === '21' && r === 'tetap') {
     const net = n - Math.min(n * .05, 6e6), pkp = Math.floor(Math.max(0, net - $('tp').value) / 1000) * 1000;
-    t = pasal17(pkp); text = `Neto setahun (setelah biaya jabatan): ${rp(net)}\nPKP: ${rp(pkp)}\nPPh 21 setahun: ${rp(t)}\nRata-rata per bulan: ${rp(t / 12)}`;
-  } else if (j === '21b') { t = pasal17(n * .5); text = `DPP (50% bruto): ${rp(n / 2)}\nPPh 21: ${rp(t)}\nDiterima: ${rp(n - t)}`; }
-  else { t = n * $('tr').value / 100; text = `DPP: ${rp(n)}\nPPh ${j} ${$('tr').value.replace('.', ',')}%: ${rp(t)}\nSetelah dipotong/dipungut: ${j === '22' ? rp(n + t) + ' (dibayar termasuk PPh 22)' : rp(n - t)}`; }
-  $('tOut').textContent = n ? text : 'Masukkan nominal.';
-  taxResult = n ? [`${$('tj').selectedOptions[0].text} dari ${rp(n)}`, rp(t)] : null;
+    t = pasal17(pkp); rows = [['PKP setahun', rp(pkp)], ['Rata-rata per bulan', rp(t / 12)], ['PPh 21 setahun', rp(t)]];
+  } else if (kind === '21') { t = pasal17(n * .5); rows = [['DPP (50% bruto)', rp(n / 2)], ['PPh 21', rp(t)], ['Diterima', rp(n - t)]]; }
+  else { t = n * r / 100; rows = [['DPP', rp(n)], [`PPh ${kind} (${r.replace('.', ',')}%)`, rp(t)], kind === '22' ? ['Total dibayar', rp(n + t)] : ['Diterima setelah dipotong', rp(n - t)]]; }
+  $('lp').hidden = !(kind === '21' && r === 'tetap');
+  lines($('tOut'), rows);
+  const name = kind === 'ppn' ? 'PPN' : 'PPh ' + kind;
+  taxResult = n ? [`${name} dari ${rp(n)}`, rp(t)] : null;
 }
-$('tj').onchange = () => { $('tr').replaceChildren(...(RATES[$('tj').value] || []).map(([v, l]) => new Option(l, v))); tax(); };
-$('tn').oninput = $('tr').onchange = $('tp').onchange = tax;
-$('tSave').onclick = () => { if (taxResult) { record('Pajak', ...taxResult); flash($('tSave'), 'Tersimpan'); } };
+function setKind(k) {
+  kind = k;
+  $('tr').replaceChildren(...RATES[k].map(([v, l]) => new Option(l, v)));
+  $('mode').hidden = k !== 'ppn';
+  $('th').textContent = 'Perhitungan ' + (k === 'ppn' ? 'PPN' : 'PPh ' + k);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('primary', b.dataset.t === k));
+  tax();
+}
+$('tabs').onclick = e => e.target.dataset.t && setKind(e.target.dataset.t);
+$('p-pajak').addEventListener('input', tax);
+$('tr').onchange = $('tp').onchange = tax;
+$('tGo').onclick = tax;
+$('tReset').onclick = () => { $('tn').value = ''; setKind(kind); };
+$('tOutSave').onclick = () => { if (taxResult) { record('Pajak', ...taxResult); hists(); flash($('tOutSave'), 'Tersimpan'); } };
+$('pdf').onclick = () => print();
 
 /* Pemisahan nominal */
-let splitOk = false;
 function split() {
-  const total = num($('st'));
-  let sum = 0, taxes = 0;
-  const lines = [...$('parts').children].map((row, i) => {
-    const [name, amount, rate] = row.querySelectorAll('input,select'), n = num(amount), t = n * rate.value / 100;
-    sum += n; taxes += t;
-    return `${name.value || 'Bagian ' + (i + 1)}: ${rp(n)}, pajak ${rp(t)}`;
+  const total = num($('st')), data = [];
+  let sum = 0, a = 0, b = 0;
+  [...$('parts').rows].forEach((row, i) => {
+    const [name, amount] = row.querySelectorAll('input'), n = num(amount);
+    const v = $('cn').checked ? Math.round(n * .11) : 0, h = $('ch').checked ? Math.round(n * .02) : 0;
+    sum += n; a += v; b += h;
+    row.cells[0].textContent = i + 1;
+    [v, h, n + v - h].forEach((x, k) => row.cells[k + 3].textContent = x.toLocaleString('id-ID'));
+    data.push([name.value || 'Bagian ' + (i + 1), n, v, h, n + v - h]);
   });
-  splitOk = total > 0 && sum === total;
-  const check = !total ? 'Isi total nominal.' : splitOk ? 'Valid: jumlah bagian sama dengan total.' : sum < total ? `Belum dialokasikan ${rp(total - sum)}` : `Melebihi total ${rp(sum - total)}`;
-  $('sOut').textContent = [...lines, `Total pajak: ${rp(taxes)}`, check].join('\n');
+  const valid = total > 0 && sum === total;
+  $('chk').textContent = !total ? 'Isi total nominal.' : valid ? 'Valid: jumlah bagian sama dengan total.' : sum < total ? `Belum dialokasikan ${rp(total - sum)}` : `Melebihi total ${rp(sum - total)}`;
+  lines($('sOut'), [['Total Nominal', rp(sum)], ['Total PPN (11%)', rp(a)], ['Dipotong PPh 23 (2%)', '− ' + rp(b)], ['Total Keseluruhan', rp(sum + a - b)]]);
+  splitResult = valid ? { data, total: rp(sum + a - b), tax: [$('cn').checked && 'PPN 11%', $('ch').checked && 'PPh 23 2%'].filter(Boolean).join(', ') || 'Tanpa pajak' } : null;
 }
 function addPart() {
-  const row = $('partT').content.firstElementChild.cloneNode(true);
+  const row = $('parts').insertRow();
+  row.innerHTML = '<td><td><input placeholder="Keterangan"><td><input class="money" inputmode="numeric"><td><td><td><td><button class="del" aria-label="Hapus">×</button>';
   row.querySelector('button').onclick = () => { row.remove(); split(); };
-  $('parts').append(row); split();
+  split();
 }
 $('addPart').onclick = addPart;
 $('p-pisah').addEventListener('input', split);
-$('sSave').onclick = () => {
-  if (!splitOk) return flash($('sSave'), 'Total belum cocok');
-  record('Pemisahan', $('sOut').textContent, rp(num($('st'))));
-  flash($('sSave'), 'Tersimpan');
+$('sGo').onclick = split;
+$('sReset').onclick = () => { $('st').value = ''; $('parts').replaceChildren(); addPart(); addPart(); };
+$('sOutSave').onclick = () => {
+  if (!splitResult) return flash($('sOutSave'), 'Total belum cocok');
+  const d = splitResult;
+  record('Pemisahan', d.data.map(x => `${x[0]}: ${rp(x[1])}`).join('\n') + `\n${d.tax}`, d.total); hists(); flash($('sOutSave'), 'Tersimpan');
 };
+$('xls').onclick = () => {
+  if (!window.XLSX) return flash($('xls'), 'Perlu internet');
+  if (!splitResult) return flash($('xls'), 'Total belum cocok');
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Keterangan', 'Nominal', 'PPN', 'PPh 23', 'Total'], ...splitResult.data]), 'Pemisahan');
+  XLSX.writeFile(wb, 'pemisahan-fincalc.xlsx');
+};
+function hists() {
+  for (const [id, type] of [['th3', 'Pajak'], ['sh3', 'Pemisahan']]) {
+    const t = $(id); t.replaceChildren();
+    const list = history_.filter(h => h.type === type).slice(-3).reverse();
+    for (const h of list) {
+      const r = t.insertRow();
+      [h.time, h.expr, h.total].forEach(v => r.insertCell().textContent = v);
+      r.insertCell().append(iconBtn(COPY, 'Salin', '', b => copyText(h.total, b)), iconBtn(TRASH, 'Hapus', 'del', () => { history_.splice(history_.indexOf(h), 1); store.set(KEY, history_); renderHistory(); hists(); }));
+    }
+    if (!list.length) t.insertRow().insertCell().textContent = 'Belum ada riwayat';
+  }
+}
+document.querySelectorAll('[data-f]').forEach(a => a.onclick = () => { $('ft').value = a.dataset.f; renderHistory(); });
+
+/* Dashboard */
+const iso = d => d.toLocaleDateString('sv-SE'), shift = (s, n) => { const d = new Date(s + 'T00:00'); d.setDate(d.getDate() + n); return iso(d); };
+const gross = x => x.n + (x.p === '2' || x.p === '15' ? -1 : 1) * taxOf(x);
+const taxName = p => ({ 11: 'PPN', 1.5: 'PPh 22', 2: 'PPh 23', 15: 'PPh 23' })[p] || '-';
+const total = (l, j) => l.filter(x => x.j === j).reduce((a, x) => a + x.n, 0);
+const taxes = l => l.reduce((a, x) => a + taxOf(x), 0);
+function dash() {
+  const a = $('d1').value, b = $('d2').value, days = Math.max(1, Math.round((new Date(b) - new Date(a)) / 864e5) + 1) || 1;
+  const within = (f, t) => tx.filter(x => x.d >= f && x.d <= t), now_ = within(a, b), old = within(shift(a, -days), shift(a, -1));
+  const get = l => [l.length, total(l, 'Pemasukan'), total(l, 'Pengeluaran'), total(l, 'Pemasukan') - total(l, 'Pengeluaran'), taxes(l)];
+  const prev = get(old);
+  $('stats').replaceChildren(...get(now_).map((v, i) => {
+    const d = el('div', '', ['Jumlah Transaksi', 'Pemasukan', 'Pengeluaran', 'Selisih', 'Total Pajak'][i]);
+    const pct = prev[i] ? Math.round((v - prev[i]) / Math.abs(prev[i]) * 100) : null;
+    d.append(el('b', '', i ? rp(v) : v), el('small', '', pct === null ? 'Belum ada pembanding' : `${pct < 0 ? '↓' : '↑ +'}${pct}% dari periode lalu`));
+    return d;
+  }));
+  const step = Math.ceil(days / 10), n = Math.ceil(days / step);
+  const series = ['Pemasukan', 'Pengeluaran'].map(j => Array.from({ length: n }, (_, i) => total(within(shift(a, i * step), shift(a, Math.min(days, (i + 1) * step) - 1)), j)));
+  const max = Math.max(1, ...series.flat()), x = i => 45 + i * 540 / Math.max(1, n - 1), y = v => 180 - v / max * 165;
+  $('trend').innerHTML = `<svg viewBox="0 0 600 205" class="chart">${[0, .5, 1].map(f => `<path d="M45 ${y(max * f)}H585" style="stroke:var(--line)"/><text x="0" y="${y(max * f) + 4}">${+(max * f / 1e6).toFixed(1)}jt</text>`).join('')}${series.map((s, k) => `<polyline points="${s.map((v, i) => x(i) + ',' + y(v))}" style="stroke:${k ? '#4db2ff' : 'var(--blue)'};stroke-width:3"/>` + s.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3"><title>${rp(v)}</title></circle>`).join('')).join('')}${series[0].map((_, i) => `<text x="${x(i) - 12}" y="200">${shift(a, i * step).slice(8)}/${shift(a, i * step).slice(5, 7)}</text>`).join('')}</svg>`;
+  const all = taxes(now_), parts = ['PPN', 'PPh 22', 'PPh 23'].map((k, i) => [k, taxes(now_.filter(t => taxName(t.p) === k)), ['#10b981', '#6d5df6', '#2489ff'][i]]);
+  let at = 0;
+  $('donut').style.background = all ? `conic-gradient(${parts.map(([, v, c]) => `${c} ${at}% ${at += v / all * 100}%`)})` : 'var(--line)';
+  $('donut').replaceChildren(el('b', '', rp(all)));
+  $('legend').replaceChildren(...parts.map(([k, v, c]) => { const li = el('li', '', `● ${k}`); li.style.color = c; li.append(el('b', '', `${rp(v)} (${all ? (v / all * 100).toFixed(1).replace('.', ',') : 0}%)`)); return li; }));
+  const t = $('recent'); t.replaceChildren();
+  const add = c => { const r = t.insertRow(); c.forEach(v => r.insertCell().textContent = v); };
+  add(['No. Transaksi', 'Tanggal', 'Keterangan', 'Nominal', 'Pajak', 'Total']);
+  sorted(now_).slice(0, 3).forEach(x => add(['TRX-' + String(tx.indexOf(x) + 1).padStart(5, '0'), x.d, x.k, rp(x.n), taxName(x.p), rp(gross(x))]));
+}
+$('d2').value = iso(new Date()); $('d1').value = shift($('d2').value, -30);
+$('d1').onchange = $('d2').onchange = dash;
 
 /* Transaksi, dashboard, laporan */
 let tx = store.get('fincalcTx', []), editing = null;
@@ -463,8 +546,7 @@ function stats(el, list) {
 const period = () => sorted(tx.filter(x => x.d.startsWith($('bulan').value)));
 function render() {
   table($('txT'), sorted(tx), true);
-  table($('recent'), sorted(tx).slice(0, 5));
-  stats($('stats'), tx);
+  dash();
   stats($('rekap'), period());
 }
 function commit() { store.set('fincalcTx', tx); render(); }
@@ -508,7 +590,7 @@ function route() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + id));
 }
 addEventListener('hashchange', route);
-resetForm(); addPart(); addPart(); tax(); render(); route();
+resetForm(); addPart(); addPart(); setKind('ppn'); hists(); render(); route();
 </script>
 </body>
 </html>
