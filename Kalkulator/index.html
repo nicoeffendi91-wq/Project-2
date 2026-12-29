@@ -159,7 +159,10 @@ function calc(src) {
 
 /* ---------- Hitung langsung, banyak baris ---------- */
 function evaluateAll() {
-  return input.value.split('\n').map(l => l.trim()).filter(Boolean).map(expr => {
+  let lines = input.value.split('\n').map(l => l.trim()).filter(Boolean);
+  // Kolom berisi angka saja (mis. dari Excel) langsung dijumlahkan
+  if (lines.length > 1 && lines.every(l => /^-?\s*\d[\d.]*(,\d+)?$/.test(l))) lines = [lines.join(' + ')];
+  return lines.map(expr => {
     try { return { expr, total: fmt(calc(expr)) }; }
     catch (e) { return { expr, error: typeof e === 'string' ? e : 'Format salah' }; }
   });
@@ -176,6 +179,7 @@ function group() {
 }
 function live() {
   group();
+  input.rows = Math.min(input.value.split('\n').length, 12);
   const rows = evaluateAll();
   $('results').replaceChildren(...rows.map(r => {
     const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
