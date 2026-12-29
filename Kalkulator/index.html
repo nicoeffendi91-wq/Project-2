@@ -14,7 +14,7 @@ body{background:var(--bg);color:var(--text);font-family:Nunito,Inter,sans-serif}
 h2{font-size:18px}
 button,select,input,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 button{cursor:pointer;font-weight:600}button:hover{border-color:var(--blue)}:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.primary,.keys .primary,.seg .on{background:var(--blue);border-color:var(--blue);color:#fff}
+.primary,.keys .primary{background:var(--blue);border-color:var(--blue);color:#fff}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
 aside{background:linear-gradient(#14264a,#0f2142 70%,#1d3f70);color:#fff;padding:22px 14px}
 .logo{display:flex;gap:12px;align-items:center;margin-bottom:28px}.logo h1{font-size:24px}.logo small{display:block;font-size:9px}
@@ -28,7 +28,6 @@ details{position:relative;background:var(--card);border:1px solid var(--line);bo
 details a{display:block;margin-top:8px;color:var(--blue)}
 section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:0 3px 14px #1d3f7012}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.row h2{margin-right:auto;display:flex;gap:10px;align-items:center}.row h2 svg{color:var(--blue);width:28px;height:28px}
-.seg button{border-radius:0}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}
 .screen{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-bottom:16px}
 textarea{width:100%;background:none;border:0;padding:0;font-size:22px;line-height:32px;resize:vertical;white-space:pre}
@@ -63,7 +62,7 @@ textarea{width:100%;background:none;border:0;padding:0;font-size:22px;line-heigh
 <main>
 <div class="top"><div><h2 id="title"></h2><p id="sub"></p></div><button id="theme" aria-label="Ganti mode gelap"></button><details><summary>FinCalc User</summary><a href="#pengaturan">Pengaturan</a></details></div>
 <div class="page" id="p-dashboard" hidden><div class="stats" id="stats"></div><section><h2>Transaksi terbaru</h2><div class="scroll"><table id="recent"></table></div></section></div>
-<div class="page" id="p-kalkulator" hidden><section><div class="row"><h2><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/></svg>Perhitungan</h2><span class="seg"><button class="on" data-deg="1">DEG</button><button data-deg="">RAD</button></span><button id="paste">Tempel</button><button id="copy">Salin hasil</button></div>
+<div class="page" id="p-kalkulator" hidden><section><div class="row"><h2><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/></svg>Perhitungan</h2><button id="paste">Tempel</button><button id="copy">Salin hasil</button></div>
 <div class="calc"><div><div class="screen"><textarea id="input" rows="1" spellcheck="false" aria-label="Perhitungan, satu per baris" placeholder="Ketik atau tempel hitungan"></textarea><ul id="results" aria-live="polite"></ul></div>
 <div class="keys" id="keys"></div><p class="hint">Enter atau = : simpan. Shift+Enter: baris baru. Esc: bersihkan.</p></div>
 <div class="quick"><a href="#riwayat"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5M12 8v4l3 2"/></svg>Riwayat Cepat<span>›</span></a><ul id="quick"></ul></div></div></section>
@@ -91,14 +90,14 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-let degrees = true, justSaved = false;
+let justSaved = false;
 
 /* ---------- Mesin hitung ---------- */
 const fmt = n => String(Number(n.toPrecision(12)));
 const disp = v => { const n = Number(v), a = Math.abs(n); return a >= 1e15 || (a && a < 1e-9) ? String(v).replace('.', ',') : n.toLocaleString('id-ID', { maximumFractionDigits: 10 }); };
 const now = () => new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const tiny = n => Math.abs(n) < 1e-12 ? 0 : n;
-const rad = x => degrees ? x * Math.PI / 180 : x;
+const rad = x => x * Math.PI / 180; // sudut dalam derajat
 const FN = {
   sin: x => tiny(Math.sin(rad(x))),
   cos: x => tiny(Math.cos(rad(x))),
@@ -332,11 +331,7 @@ function setTheme(dark) {
   store.set('calculatorPlusDark', dark);
 }
 $('theme').onclick = () => setTheme(!document.documentElement.classList.contains('dark'));
-document.querySelectorAll('[data-deg]').forEach(b => b.onclick = () => {
-  degrees = !!b.dataset.deg;
-  document.querySelectorAll('[data-deg]').forEach(x => x.classList.toggle('on', x === b));
-  live();
-});
+
 
 setTheme(store.get('calculatorPlusDark', false));
 renderHistory(); live();
