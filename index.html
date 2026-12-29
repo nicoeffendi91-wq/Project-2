@@ -275,7 +275,7 @@ td.neg{color:var(--danger);font-weight:600}
         <div class="field"><label for="fPeriode">Periode</label><select id="fPeriode"></select></div>
         <div class="field msel"><label id="fBidangLbl">Bidang <span class="muted">(boleh lebih dari satu)</span></label><button type="button" class="msel-btn" id="fBidangBtn" aria-haspopup="true" aria-expanded="false">Semua bidang</button><div class="msel-panel" id="fBidangPanel" hidden></div></div>
         <div class="field"><label for="fTx">Jenis transaksi</label><select id="fTx"></select></div>
-        <div class="field"><label for="fCari">Cari sub kegiatan / rekening / nomor dokumen</label><input type="search" id="fCari" placeholder="mis. perjalanan dinas"></div>
+        <div class="field"><label for="fCari">Cari sub kegiatan / rekening / dokumen / keterangan / nilai / tanggal</label><input type="search" id="fCari" placeholder="mis. perjalanan dinas, 6.069.931, 2026-08-10"></div>
         <div class="field"><label>&nbsp;</label><button class="btn ghost" id="fReset">Bersihkan saringan</button></div>
       </div>
     </div>
@@ -908,6 +908,14 @@ let SEMUA_TERBUKA=false;
 function periodeBatch(id){ const b=DB.batches.find(x=>x.id===id); return b? b.periode : ""; }
 
 const BID_PILIH=new Set();   // kosong = semua bidang
+// Teks yang dicari: uraian, kode, nomor dokumen, keterangan, tanggal (YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY), bulan, dan nilai (6069931 maupun 6.069.931).
+function teksCari(r){
+  const tgl=r[F.TGL]||"", n=r[F.NILAI]||0, [y,m,d]=tgl.split("-");
+  const alt=(y&&m&&d)? d+"/"+m+"/"+y+" "+d+"-"+m+"-"+y : "";
+  return (S(r[F.NSUB])+" "+S(r[F.NREK])+" "+r[F.DOC]+" "+S(r[F.KSUB])+" "+S(r[F.KREK])+" "+(r[F.KET]||"")+" "+
+          tgl+" "+alt+" "+labelPeriode(S(r[F.PER]))+" "+n+" "+rp(n)).toLowerCase();
+}
+
 function dataTersaring(){
   const p=$("#fPeriode").value, t=$("#fTx").value,
         q=($("#fCari").value||"").toLowerCase().trim();
@@ -916,8 +924,7 @@ function dataTersaring(){
     if(BID_PILIH.size && !BID_PILIH.has(S(r[F.BID]))) return false;
     if(t && S(r[F.TX])!==t) return false;
     if(q){
-      const hay=(S(r[F.NSUB])+" "+S(r[F.NREK])+" "+r[F.DOC]+" "+S(r[F.KSUB])+" "+S(r[F.KREK])+" "+r[F.KET]).toLowerCase();
-      if(!hay.includes(q)) return false;
+      if(!teksCari(r).includes(q)) return false;
     }
     return true;
   });
@@ -1453,8 +1460,7 @@ function dataLra(){
     if(BID_PILIH.size && !BID_PILIH.has(S(r[F.BID]))) return false;
     if(t && S(r[F.TX])!==t) return false;
     if(q){
-      const hay=(S(r[F.NSUB])+" "+S(r[F.NREK])+" "+r[F.DOC]+" "+S(r[F.KSUB])+" "+S(r[F.KREK])+" "+r[F.KET]).toLowerCase();
-      if(!hay.includes(q)) return false;
+      if(!teksCari(r).includes(q)) return false;
     }
     return true;
   });
