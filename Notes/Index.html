@@ -143,7 +143,7 @@ let notes=[],kolList=["Inbox"],aktifKol="Semua Nota",urut="baru",cur=null,files=
 let tanda={fav:[],arsip:[]},editKol=false,hapusKol=null;
 try{const s=JSON.parse(localStorage.getItem("catatan-v1")||"null");if(s){notes=s.notes||[];kolList=s.kolList||kolList}}catch(e){}
 try{tanda=JSON.parse(localStorage.getItem("catatan-tanda"))||tanda}catch(e){}
-function persist(){try{localStorage.setItem("catatan-v1",JSON.stringify({notes,kolList}))}catch(e){}}
+function persist(){try{localStorage.setItem("catatan-v1",JSON.stringify({notes,kolList}));return true}catch(e){return false}}
 function simpanTanda(){try{localStorage.setItem("catatan-tanda",JSON.stringify(tanda))}catch(e){}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
@@ -152,7 +152,8 @@ const status=t=>$("status").textContent=t;
 
 function hitung(){const t=$("isi").value,k=(t.match(/\S+/g)||[]).length;
   $("hitung").textContent=`${k} kata, ${t.length} karakter, ${t.split("\n").length} baris`}
-function tandaiKotor(){dirty=true;status("Belum disimpan");hitung()}
+let jeda;
+function tandaiKotor(){dirty=true;status("Menyimpan…");hitung();clearTimeout(jeda);jeda=setTimeout(amankan,800)}
 function lampiran(){$("lampiran").innerHTML=files.map(f=>`<span class="chip">📎 ${esc(f)}</span>`).join("")}
 function koleksiSelect(){$("koleksi").innerHTML=kolList.map(k=>`<option>${esc(k)}</option>`).join("")+'<option value="__baru">＋ Koleksi baru…</option>'}
 function markah(s){return esc(s)
@@ -173,8 +174,8 @@ function simpan(){
   const kol=$("koleksi").value==="__baru"?"Inbox":$("koleksi").value;
   const data={judul,isi:$("isi").value,kol,files:[...files],t:Date.now()};
   if(cur){Object.assign(notes.find(n=>n.id===cur),data)}else{data.id=uid();cur=data.id;notes.push(data)}
-  persist();dirty=false;$("tgl").textContent="Diubah "+fmt(data.t);status("Tersimpan baru saja");render()}
-const amankan=()=>{if(dirty&&($("judul").value||$("isi").value))simpan()};
+  const ok=persist();dirty=!ok;$("tgl").textContent="Diubah "+fmt(data.t);status(ok?"Tersimpan otomatis":"Gagal menyimpan, unduh catatan Anda");render()}
+const amankan=()=>{if(dirty&&(cur||$("judul").value||$("isi").value||files.length))simpan()};
 
 const saring={"Semua Nota":n=>true,"*fav":n=>tanda.fav.includes(n.id),"*baru":n=>Date.now()-n.t<6048e5,"*arsip":n=>true};
 const namaSaring={"Semua Nota":"Semua Nota","*fav":"Favorit","*baru":"Terbaru","*arsip":"Arsip"};
@@ -245,9 +246,9 @@ $("berkas").onchange=e=>{files.push(...[...e.target.files].map(f=>f.name));lampi
 $("bagikan").onclick=async()=>{const t=$("judul").value+"\n\n"+$("isi").value;
   try{await navigator.clipboard.writeText(t);status("Teks disalin ke clipboard")}
   catch(e){setPratinjau(false);$("isi").select();status("Salin dengan Ctrl+C")}};
-$("koleksi").onchange=()=>{if($("koleksi").value==="__baru"){$("kolBaru").hidden=false;$("kolBaru").focus()}tandaiKotor()};
+$("koleksi").onchange=()=>{if($("koleksi").value==="__baru"){$("kolBaru").hidden=false;$("kolBaru").focus();return}tandaiKotor()};
 $("kolBaru").onkeydown=e=>{if(e.key!=="Enter")return;const n=e.target.value.trim();
-  if(n&&!kolList.includes(n)){kolList.push(n);persist()}e.target.value="";e.target.hidden=true;koleksiSelect();$("koleksi").value=n||"Inbox";render()};
+  if(n&&!kolList.includes(n)){kolList.push(n);persist()}e.target.value="";e.target.hidden=true;koleksiSelect();$("koleksi").value=n||"Inbox";tandaiKotor();render()};
 $("cari").oninput=render;$("btnCari").onclick=render;
 $("urutJudul").onclick=()=>{urut="judul";render()};
 $("urutBaru").onclick=()=>{urut="baru";render()};
@@ -277,7 +278,8 @@ $("daftarKol").onclick=e=>{const b=e.target.closest("button");if(!b)return;
       if(aktifKol==="Inbox")aktifKol="Semua Nota";hapusKol=null}render();return}
   if(b.id==="kelola"){editKol=!editKol;hapusKol=null;judulApp.contentEditable=editKol;render();return}
   aktifKol=b.dataset.k;render()};
-setInterval(amankan,30000);
+window.addEventListener("pagehide",amankan);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)amankan()});
 muat(null);
 </script>
 </body></html>
