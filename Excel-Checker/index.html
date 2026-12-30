@@ -41,9 +41,9 @@ function baca(ws, urai, nilai) {
   const [judul = [], ...isi] = XLSX.utils.sheet_to_json(ws, {header: 1, defval: ''});
   const kurang = [urai, nilai, S, R].filter(k => !judul.includes(k));
   if (kurang.length) throw new Error('Kolom tidak ditemukan: ' + kurang.join(', '));
-  return isi.map(b => Object.fromEntries(judul.map((k, i) => [k, b[i]])))
+  return isi.map((b, n) => ({...Object.fromEntries(judul.map((k, i) => [k, b[i]])), baris: XLSX.utils.decode_range(ws['!ref']).s.r + n + 2}))
     .filter(d => d[urai] !== '' && !/^\s*(sub\s*total|total|jumlah)\b/i.test(d[urai]))
-    .map(d => ({teks: d[urai], nilai: d[nilai], sub: String(d[S]).trim(), rek: String(d[R]).trim(), key: nomor(d[urai])}));
+    .map(d => ({teks: d[urai], nilai: d[nilai], sub: String(d[S]).trim(), rek: String(d[R]).trim(), baris: d.baris, key: nomor(d[urai])}));
 }
 
 function periksa(wb) {
@@ -89,6 +89,20 @@ function periksa(wb) {
     .map(h => ({...h, Selisih: angka(h['Total File 1']) - angka(h['Nilai Realisasi'])}))
     .sort((a, b) => Math.abs(b.Selisih) - Math.abs(a.Selisih));
   const duplikat = hasil.filter(h => h['Jumlah Input'] > 1);
+  // Duplikat teks: bagian setelah _angka_ sama (spasi berlebih dan huruf besar/kecil diabaikan)
+  const samaTeks = new Map();
+  for (const d of bku) {
+    const bagian = String(d.teks).split('_'), i = bagian.findIndex(x => /^\s*\d+\s*$/.test(x));
+    const sesudah = i < 0 ? '' : bagian.slice(i + 1).join('_').replace(/\s+/g, ' ').trim();
+    if (!sesudah) continue;
+    const t = sesudah.toLowerCase();
+    samaTeks.set(t, [...(samaTeks.get(t) || []), {...d, sesudah}]);
+  }
+  const grupSama = [...samaTeks.values()].filter(g => g.length > 1);
+  const duplikatTeks = grupSama.flatMap((g, i) => g.map(d => ({
+    'Grup': i + 1, 'Teks Setelah Angka': d.sesudah, 'Keterangan Dokumen': d.teks, 'Jumlah Sama': g.length, 'Baris di BKU': d.baris,
+    'Nilai Realisasi': d.nilai, [S]: d.sub, [R]: d.rek
+  })));
   const bedaKode = hasil.filter(h => h['Status Kode'].endsWith('Berbeda'));
   const hilang = (data, lain, ket) => data.filter(d => !lain.has(d.key))
     .map(d => ({'Uraian': d.teks, 'Nilai': d.nilai, [S]: d.sub, [R]: d.rek, 'Keterangan': ket}));
@@ -103,6 +117,7 @@ function periksa(wb) {
     'Cocok': hitung('Cocok'), 'Nilai Berbeda': hitung('Nilai Berbeda'),
     'Tidak Ditemukan di File 1': hitung('Tidak Ditemukan di File 1'),
     'Duplikat di File 2': duplikat.length,
+    'Keterangan dengan Teks Sama (grup)': grupSama.length,
     'Ada di File 1 tapi tidak di File 2': tdk2.length,
     'Ada di File 2 tapi tidak di File 1': tdk1.length,
     'Baris dengan Sub Kegiatan / Kode Rekening Berbeda': bedaKode.length,
@@ -110,7 +125,7 @@ function periksa(wb) {
   }).map(([Keterangan, Hasil]) => ({Keterangan, Hasil}));
 
   return {'Ringkasan': ringkasan, 'Semua Hasil': hasil, 'Rekap Sub & Rekening': rekap,
-    'Beda Sub-Rekening': bedaKode, 'Nilai Berbeda': berbeda, 'Duplikat': duplikat,
+    'Beda Sub-Rekening': bedaKode, 'Nilai Berbeda': berbeda, 'Duplikat': duplikat, 'Duplikat Teks Sama': duplikatTeks,
     'Tidak di File 2': tdk2, 'Tidak di File 1': tdk1};
 }
 
