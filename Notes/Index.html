@@ -33,6 +33,7 @@ h2{font-size:22px;margin-bottom:12px}
 .item b{display:block;font:600 18px var(--serif)}
 .item p{margin:4px 0 8px;color:var(--mut);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .item small{color:var(--mut)}
+.item mark{background:#f3dc8b;color:inherit;border-radius:2px}
 .empty{color:var(--mut);padding:10px}
 main{flex:1;min-width:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:10px 18px;border-bottom:1px solid var(--line)}
@@ -47,9 +48,13 @@ header{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:10px 18px;
 .tools button{min-width:36px}
 .tools .kanan{margin-left:auto}
 .tools button[aria-pressed=true]{background:var(--ink);color:#fff}
-#isi,#prev{flex:1;width:100%;min-height:340px;margin-top:20px;font-size:17px;line-height:1.75;overflow-wrap:anywhere}
-#isi{border:0;background:none;resize:none;padding:0}
-#judul:focus,#isi:focus{outline:none}
+#ed,#prev{flex:1;width:100%;min-height:340px;margin-top:20px;font-size:17px;line-height:1.75;overflow-wrap:anywhere}
+#ed{white-space:pre-wrap}
+#ed:empty::before{content:"Tulis catatan pekerjaan di sini…";color:var(--mut)}
+#ed h3{font:600 26px var(--serif);margin:0}
+#ed blockquote{margin:0;padding-left:18px;border-left:2px solid #bbb5a5;color:var(--mut);font-style:italic}
+[data-f][aria-pressed="true"]{background:#0000001a;border-radius:4px}
+#judul:focus,#ed:focus{outline:none}
 #prev{white-space:pre-wrap}
 #prev h3{font:600 26px var(--serif);margin:0}
 #prev blockquote{margin:0;padding-left:18px;border-left:2px solid #bbb5a5;color:var(--mut);font-style:italic}
@@ -95,7 +100,7 @@ body.buka .nav{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0005}
   <aside class="side"><div class="judulapp"><h1>Catatan Pekerjaan</h1><button class="pensil" id="ubahJudul" title="Edit judul" aria-label="Edit judul">✎</button></div><div id="daftarKol"></div></aside>
   <section class="list">
     <h2 id="judulDaftar"></h2>
-    <div class="search"><input type="text" id="cari" placeholder="Saring menurut judul" aria-label="Cari catatan"><button id="btnCari">Cari</button></div>
+    <div class="search"><input type="text" id="cari" placeholder="Cari judul atau isi" aria-label="Cari catatan"><button id="btnCari">Cari</button></div>
     <div class="sort"><button id="urutBaru">↓ Terbaru</button><button id="urutJudul">↕ Judul</button></div>
     <div id="daftar"></div>
   </section>
@@ -118,12 +123,12 @@ body.buka .nav{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0005}
     <div id="tgl"></div>
     <input type="text" id="judul" placeholder="Judul catatan" aria-label="Judul">
     <div class="tools">
-      <button data-a="**" title="Tebal"><b>B</b></button>
-      <button data-a="*" title="Miring"><i>I</i></button>
-      <button data-a="++" title="Garis bawah"><u>U</u></button>
-      <button data-l="## " title="Subjudul">H</button>
-      <button data-l="&gt; " title="Kutipan">❝</button>
-      <button data-l="• " title="Daftar">≡</button>
+      <button data-f="bold" title="Tebal"><b>B</b></button>
+      <button data-f="italic" title="Miring"><i>I</i></button>
+      <button data-f="underline" title="Garis bawah"><u>U</u></button>
+      <button data-f="h3" title="Subjudul">H</button>
+      <button data-f="blockquote" title="Kutipan">❝</button>
+      <button data-f="daftar" title="Daftar">≡</button>
       <button id="taut" title="Tautan">🔗</button>
       <button id="gambar" title="Gambar dari alamat web">🖼</button>
       <button id="lampir" title="Lampirkan file">📎</button>
@@ -132,7 +137,8 @@ body.buka .nav{transform:none;visibility:visible;box-shadow:0 0 0 100vmax #0005}
       <button id="penuh" title="Layar penuh" aria-label="Layar penuh" aria-pressed="false">⛶</button>
     </div>
     <input type="file" id="berkas" multiple="" hidden="">
-    <textarea id="isi" placeholder="Tulis catatan pekerjaan di sini…" aria-label="Isi catatan"></textarea>
+    <textarea id="isi" placeholder="Tulis catatan pekerjaan di sini…" aria-label="Isi catatan" hidden></textarea>
+    <div id="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi catatan"></div>
     <div id="prev" hidden=""></div>
     <div id="lampiran"></div>
     <div class="foot">
@@ -168,14 +174,14 @@ function markah(s){return esc(s)
   .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g,'<img alt="$1" src="$2">')
   .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
   .replace(/^## (.*)$/gm,"<h3>$1</h3>").replace(/^&gt; (.*)$/gm,"<blockquote>$1</blockquote>")
-  .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\+\+(.+?)\+\+/g,"<u>$1</u>")}
+  .replace(/\*\*\*(.+?)\*\*\*/g,"<b><i>$1</i></b>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\+\+(.+?)\+\+/g,"<u>$1</u>")}
 function setPratinjau(v){preview=v;$("prev").innerHTML=markah($("isi").value||"(kosong)");
-  $("prev").hidden=!v;$("isi").hidden=v;$("pratinjau").textContent=v?"Edit":"Pratinjau"}
+  $("prev").hidden=!v;$("ed").hidden=v;$("pratinjau").textContent=v?"Edit":"Pratinjau"}
 
 function muat(n){cur=n?n.id:null;$("judul").value=n?n.judul:"";$("isi").value=n?n.isi:"";files=n?[...(n.files||[])]:[];
   koleksiSelect();$("koleksi").value=n?n.kol:(kolList.includes(aktifKol)?aktifKol:"Inbox");
   $("tgl").textContent=n?"Diubah "+fmt(n.t):"";status(n?"Tersimpan":"Catatan baru");
-  dirty=false;setPratinjau(false);lampiran();hitung();render()}
+  isiEditor();dirty=false;setPratinjau(false);lampiran();hitung();render()}
 
 function simpan(){
   const judul=$("judul").value.trim()||"Tanpa judul";
@@ -187,6 +193,14 @@ const amankan=()=>{if(dirty&&(cur||$("judul").value||$("isi").value||files.lengt
 
 const saring={"Semua Nota":n=>true,"*fav":n=>tanda.fav.includes(n.id),"*baru":n=>Date.now()-n.t<6048e5,"*arsip":n=>true};
 const cocok=(n,k)=>(k==="*arsip")===tanda.arsip.includes(n.id)&&(saring[k]?saring[k](n):n.kol===k);
+// sorot kata yang dicari; teks tetap di-escape
+function sorot(s,q){if(!q)return esc(s);const k=s.toLowerCase();let h="",a=0,i;
+  while((i=k.indexOf(q,a))>-1){h+=esc(s.slice(a,i))+"<mark>"+esc(s.slice(i,i+q.length))+"</mark>";a=i+q.length}
+  return h+esc(s.slice(a))}
+const polos=s=>s.replace(/\*+|\+\+|^(## |> )/gm,"");
+// cuplikan isi di sekitar kata yang ditemukan
+function cuplik(isi,q){const t=q?isi.replace(/\s+/g," "):isi,i=q?t.toLowerCase().indexOf(q):-1,
+  a=Math.max(0,i-30);return(a?"…":"")+sorot(t.slice(a,a+120),q)}
 function render(){
   const warna=["#78866b","#b08068","#647a8c","#83697f"];
   const baris=(k,titik="")=>editKol===k
@@ -197,10 +211,10 @@ function render(){
       kolList.map((k,i)=>baris(k,`<span style="color:${warna[i%4]}">●</span>`)).join("")+
       (editKol==="+"?'<div class="row"><input id="tambahKol" placeholder="Nama, tekan Enter"><button class="pensil" data-oke="1" title="Selesai">✓</button></div>':'<button class="col" data-edit="+">＋ Koleksi baru</button>');
   $("judulDaftar").textContent=nama(aktifKol);
-  const q=$("cari").value.trim().toLowerCase();
-  const l=notes.filter(n=>cocok(n,aktifKol)&&n.judul.toLowerCase().includes(q))
+  const q=$("cari").value.trim().replace(/\s+/g," ").toLowerCase();
+  const l=notes.filter(n=>cocok(n,aktifKol)&&[n.judul,polos(n.isi)].some(t=>t.replace(/\s+/g," ").toLowerCase().includes(q)))
     .sort(urut==="judul"?(a,b)=>a.judul.localeCompare(b.judul):(a,b)=>b.t-a.t);
-  $("daftar").innerHTML=l.length?l.map(n=>`<button class="item ${n.id===cur?"on":""}" data-id="${n.id}"><b>${esc(n.judul)}</b><p>${esc(n.isi.slice(0,120))}</p><small>${fmt(n.t)}, ${esc(nama(n.kol))}</small></button>`).join(""):'<div class="empty">Belum ada catatan di sini.</div>';
+  $("daftar").innerHTML=l.length?l.map(n=>`<button class="item ${n.id===cur?"on":""}" data-id="${n.id}"><b>${sorot(n.judul,q)}</b><p>${cuplik(polos(n.isi),q)}</p><small>${fmt(n.t)}, ${esc(nama(n.kol))}</small></button>`).join(""):`<div class="empty">${q?"Tidak ada judul atau isi yang cocok.":"Belum ada catatan di sini."}</div>`;
   const n=notes.find(x=>x.id===cur);
   $("remah").textContent=n?nama(n.kol)+" › "+n.judul:"Catatan baru";
   $("fav").textContent=tanda.fav.includes(cur)?"★":"☆";
@@ -209,14 +223,52 @@ function render(){
 function alih(jenis){if(!cur)simpan();const a=tanda[jenis],i=a.indexOf(cur);i<0?a.push(cur):a.splice(i,1);simpanTanda();render()}
 $("fav").onclick=()=>alih("fav");$("arsip").onclick=()=>alih("arsip");
 
-// Toolbar: menyisipkan penanda teks biasa
-function sisip(awal,akhir){setPratinjau(false);const t=$("isi"),a=t.selectionStart,b=t.selectionEnd;
-  t.setRangeText(awal+t.value.slice(a,b)+akhir,a,b,"end");t.focus();tandaiKotor()}
-document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>sisip(b.dataset.a,b.dataset.a));
-document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const t=$("isi"),i=t.value.lastIndexOf("\n",t.selectionStart-1)+1;
-  setPratinjau(false);t.setRangeText(b.dataset.l,i,i,"end");t.focus();tandaiKotor()});
-$("taut").onclick=()=>sisip("[","](https://)");
-$("gambar").onclick=()=>sisip("![","](https://)");
+// Editor visual. Isi tetap disimpan sebagai teks berpenanda (**, *, ++, ##, >)
+const ed=$("ed");
+const gaya=s=>esc(s).replace(/\*\*\*(.+?)\*\*\*/g,"<b><i>$1</i></b>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
+  .replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\+\+(.+?)\+\+/g,"<u>$1</u>");
+function isiEditor(){const v=$("isi").value;ed.innerHTML=v?v.split("\n").map(x=>{
+  const m=x.match(/^(## |> )?(.*)$/),t=m[1]==="## "?"h3":m[1]?"blockquote":"div";
+  return `<${t}>${gaya(m[2])||"<br>"}</${t}>`}).join(""):""}
+const tanda2={B:"**",STRONG:"**",I:"*",EM:"*",U:"++"},blok=/^(DIV|P|H[1-6]|BLOCKQUOTE|LI|UL|OL)$/;
+function baca(el){let h="",lalu=false;
+  el.childNodes.forEach((c,i)=>{const b=blok.test(c.nodeName);if(i&&(b||lalu))h+="\n";lalu=b;
+    if(c.nodeType===3){h+=c.nodeValue.replace(/\u00a0/g," ");return}
+    if(c.nodeName==="BR"){h+="\n";return}
+    let t=baca(c);if(b)t=t.replace(/\n$/,"");
+    const k=tanda2[c.nodeName],aw=/^H\d$/.test(c.nodeName)?"## ":c.nodeName==="BLOCKQUOTE"?"> ":"";
+    if(k)t=t.split("\n").map(x=>x.replace(/^(\s*)(.*?)(\s*)$/,(m,a,isi,z)=>isi?a+k+isi+k+z:m)).join("\n");
+    if(aw)t=t.split("\n").map(x=>aw+x).join("\n");
+    h+=t});
+  return h}
+function ubah(){if(!ed.textContent&&!ed.querySelector("br+br,div+div"))ed.innerHTML="";
+  $("isi").value=baca(ed).replace(/\n$/,"").replace(/\*{4}|\+{4}/g,"");tandaiKotor()}
+function tombolAktif(){document.querySelectorAll("[data-f]").forEach(b=>{const f=b.dataset.f;if(f==="daftar")return;
+  const on=ed.contains(getSelection().anchorNode)&&(f.length>3&&f!=="blockquote"?document.queryCommandState(f):document.queryCommandValue("formatBlock")===f);
+  b.setAttribute("aria-pressed",on)})}
+function fokusEditor(){setPratinjau(false);if(!ed.contains(getSelection().anchorNode)){ed.focus();
+  getSelection().selectAllChildren(ed);getSelection().collapseToEnd()}}
+document.querySelectorAll("[data-f]").forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{
+  fokusEditor();const f=b.dataset.f;document.execCommand("styleWithCSS",false,false);
+  if(f==="h3"||f==="blockquote")document.execCommand("formatBlock",false,document.queryCommandValue("formatBlock")===f?"div":f);
+  else if(f==="daftar"){const s=getSelection();s.modify("move","backward","lineboundary");
+    let n=s.anchorNode;while(n!==ed&&!blok.test(n.nodeName))n=n.parentNode;
+    if(n.textContent.startsWith("• ")){s.modify("extend","forward","character");s.modify("extend","forward","character");document.execCommand("delete")}
+    else document.execCommand("insertText",false,"• ")}
+  else document.execCommand(f);
+  ubah();tombolAktif()}});
+function sisip(t){fokusEditor();document.execCommand("insertText",false,t);ubah()}
+$("taut").onmousedown=$("gambar").onmousedown=e=>e.preventDefault();
+$("taut").onclick=()=>sisip("["+(getSelection()+""||"teks")+"](https://)");
+$("gambar").onclick=()=>sisip("![gambar](https://)");
+ed.addEventListener("input",ubah);
+// Enter pada baris kutipan kosong keluar dari kutipan
+ed.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.shiftKey)return;let n=getSelection().anchorNode;
+  while(n&&n!==ed&&n.nodeName!=="BLOCKQUOTE")n=n.parentNode;
+  if(n&&n!==ed&&!n.textContent){e.preventDefault();document.execCommand("formatBlock",false,"div");ubah()}});
+ed.addEventListener("paste",e=>{e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"))});
+document.addEventListener("selectionchange",tombolAktif);
+document.execCommand("defaultParagraphSeparator",false,"div");
 
 // Focus Mode dan layar penuh
 const B=document.body.classList;
@@ -236,7 +288,6 @@ document.addEventListener("keydown",e=>{
 $("menu").onclick=e=>{e.stopPropagation();B.toggle("buka")};
 document.querySelector("main").addEventListener("click",()=>B.remove("buka"));
 
-$("isi").addEventListener("input",tandaiKotor);
 $("judul").addEventListener("input",tandaiKotor);
 $("simpan").onclick=simpan;
 $("baru").onclick=()=>{amankan();muat(null);$("judul").focus()};
@@ -252,7 +303,7 @@ $("lampir").onclick=()=>$("berkas").click();
 $("berkas").onchange=e=>{files.push(...[...e.target.files].map(f=>f.name));lampiran();tandaiKotor();e.target.value=""};
 $("bagikan").onclick=async()=>{const t=$("judul").value+"\n\n"+$("isi").value;
   try{await navigator.clipboard.writeText(t);status("Teks disalin ke clipboard")}
-  catch(e){setPratinjau(false);$("isi").select();status("Salin dengan Ctrl+C")}};
+  catch(e){setPratinjau(false);getSelection().selectAllChildren(ed);status("Salin dengan Ctrl+C")}};
 $("koleksi").onchange=()=>{if($("koleksi").value==="__baru"){$("kolBaru").hidden=false;$("kolBaru").focus();return}tandaiKotor()};
 $("kolBaru").onkeydown=e=>{if(e.key!=="Enter")return;const n=e.target.value.trim();
   if(n&&!kolList.includes(n)){kolList.push(n);persist()}e.target.value="";e.target.hidden=true;koleksiSelect();$("koleksi").value=n||"Inbox";tandaiKotor();render()};
